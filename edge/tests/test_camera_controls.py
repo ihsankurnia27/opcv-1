@@ -1,4 +1,4 @@
-from app.camera_controls import _parse_controls
+from app.camera_controls import _parse_capture_sizes, _parse_controls
 from app.config_utils import as_bool, normalize_config, parse_resolution
 
 
@@ -25,3 +25,16 @@ def test_v4l2_control_parser_reads_real_ranges():
     assert controls["brightness"].minimum == -128
     assert controls["brightness"].value == 74
     assert controls["contrast"].maximum == 63
+
+
+def test_capture_sizes_prefer_mjpeg_and_deduplicate_modes():
+    listing = """Type: Video Capture
+        [0]: 'MJPG' (Motion-JPEG)
+            Size: Discrete 640x480
+            Size: Discrete 160x120
+            Size: Discrete 640x480
+        [1]: 'YUYV' (YUYV)
+            Size: Discrete 1920x1080
+    """
+    assert _parse_capture_sizes(listing) == [(160, 120), (640, 480)]
+    assert _parse_capture_sizes("Type: Metadata Capture") == []

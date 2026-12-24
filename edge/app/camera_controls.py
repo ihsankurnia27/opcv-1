@@ -65,6 +65,30 @@ def _run(device: str, *args: str, timeout: float = 3.0) -> str:
     return output
 
 
+def _parse_capture_sizes(text: str) -> list[tuple[int, int]]:
+    """Return discrete sizes for MJPEG (the reader's preferred format)."""
+    formats: dict[str, set[tuple[int, int]]] = {}
+    fmt = None
+    for line in text.splitlines():
+        match = re.match(r"\s*\[\d+\]: '([^']+)'", line)
+        if match:
+            fmt = match[1]
+            formats.setdefault(fmt, set())
+        elif fmt is not None:
+            match = re.search(r"Size:\s+Discrete (\d+)x(\d+)", line)
+            if match:
+                formats[fmt].add((int(match[1]), int(match[2])))
+            elif 'Size:' in line:
+                # Stepwise/continuous modes are not an exclusive list.
+                return []
+    sizes = formats.get('MJPG') or set().union(*formats.values())
+    return sorted(sizes, key=lambda size: (size[0] * size[1], size))
+
+
+def list_capture_sizes(camera_id: int | str) -> list[tuple[int, int]]:
+    return _parse_capture_sizes(_run(device_path(camera_id), '--list-formats-ext'))
+
+
 def _number(value: str) -> int | float | None:
     try:
         return int(value) if re.fullmatch(r"[-+]?\d+", value) else float(value)

@@ -907,7 +907,7 @@ input[type="range"]:focus::-moz-range-thumb {
       </div>
       <div class="field-row single">
         <div class="field-group">
-          <label title="Capture resolution. Auto uses the camera's default or highest stable resolution.">Resolution</label>
+          <label title="Capture resolution. Auto uses the camera default.">Resolution</label>
           <div style="display:flex;gap:6px">
             <select id="cam_resolution" style="flex:1">
               <option value="0x0">Auto (native)</option>
@@ -1583,10 +1583,19 @@ async function enumerateCameras() {
   refreshCameraControls();
 }
 
+const DEFAULT_CAMERA_RESOLUTIONS = [...q('cam_resolution').options]
+  .map(option => option.value).filter(value => value !== '0x0');
+
 function updateNativeResLabel(list) {
   const sel = q('camera_id');
   const cam = list.find(c => String(c.id) === sel.value);
   const label = q('native-res-label');
+  const resolution = q('cam_resolution');
+  const previous = resolution.value || resolution.dataset.saved || '0x0';
+  const supported = cam?.resolutions?.length ? cam.resolutions : [...DEFAULT_CAMERA_RESOLUTIONS];
+  resolution.replaceChildren(new Option('Auto (native)', '0x0'));
+  for (const size of supported) resolution.add(new Option(size.replace('x', ' × '), size));
+  resolution.value = supported.includes(previous) ? previous : '0x0';
   if (cam && cam.max_width > 0) {
     label.textContent = 'native: ' + cam.max_width + 'x' + cam.max_height;
   } else {
@@ -2302,7 +2311,8 @@ async function loadConfig() {
       }
     }
     const resEl = q('cam_resolution');
-    if (resEl && c.cam_width && c.cam_height) {
+    resEl.dataset.saved = c.cam_resolution || '0x0';
+    if (!c.cam_resolution && c.cam_width && c.cam_height) {
       const legacy = c.cam_width + 'x' + c.cam_height;
       if ([...resEl.options].some(o => o.value === legacy)) {
         resEl.value = legacy;

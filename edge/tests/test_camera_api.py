@@ -34,3 +34,20 @@ def test_pusher_uses_frame_api_without_opening_device(monkeypatch):
     monkeypatch.setattr(push_readings.cv2, 'VideoCapture', capture)
     assert push_readings.capture_frame(1).shape == (16, 32, 3)
     capture.assert_not_called()
+
+
+def test_unsupported_resolution_does_not_save_or_start_reader(tmp_path, monkeypatch):
+    path = tmp_path / 'config.json'
+    path.write_text('{"camera_id": 1, "cam_resolution": "160x120"}')
+    original = path.read_bytes()
+    monkeypatch.setattr(api, 'CONFIG_PATH', str(path))
+    monkeypatch.setattr(api, 'list_capture_sizes', lambda camera_id: [(160, 120)])
+    restart = Mock()
+    monkeypatch.setattr(api, '_start_reader', restart)
+    with TestClient(api.app) as client:
+        for endpoint in ('/api/config', '/api/camera/reconfigure'):
+            response = client.post(endpoint, json={'cam_resolution': '640x480'})
+            assert response.status_code == 422
+            assert '160x120' in response.json()['detail']
+    assert path.read_bytes() == original
+    restart.assert_not_called()

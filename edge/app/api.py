@@ -2,7 +2,6 @@ import base64
 import glob
 import json
 import os
-import re
 import sys
 import threading
 import tempfile
@@ -27,7 +26,7 @@ from gauge_reader.find_needle_radial import draw_needle, detect_scale_range, com
 from gauge_reader.temporal import CenterTracker, AngleKalman
 from gauge_reader.value_filter import ValueFilter
 from gauge_reader.detector import GaugeDetector
-from app.camera_controls import apply_controls, control_signature, list_controls, read_controls
+from app.camera_controls import apply_controls, control_signature, list_capture_sizes, list_controls, read_controls
 from app.config_utils import as_bool, normalize_config, parse_resolution
 
 CONFIG_PATH = os.environ.get("CONFIG_PATH", "/app/config.json")
@@ -212,69 +211,49 @@ _DETECT_MAX_W = 640
 _DETECT_USE_W = 480  # internal detection resolution for speed
 
 
-def _probe_native_resolution(camera_id):
-    try:
-        cap = cv2.VideoCapture(camera_id, cv2.CAP_V4L2)
-        if not cap.isOpened():
-            return 640, 480
-        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
-        cap.set(cv2.CAP_PROP_FRAME_WIDTH, 10000)
-        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 10000)
-        w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-        h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        cap.release()
-        return w, h
-    except Exception:
-        return 640, 480
-
-
-def _enumerate_cameras(max_check=8):
+def _enumerate_cameras():
     devices = []
-    for path in sorted(glob.glob("/dev/video*")):
-        m = re.search(r'/dev/video(\d+)', path)
-        if not m:
+    for path in sorted(glob.glob('/dev/video[0-9]*')):
+        suffix = path.removeprefix('/dev/video')
+        if not suffix.isdecimal():
             continue
-        idx = int(m.group(1))
-        cap = cv2.VideoCapture(idx, cv2.CAP_V4L2)
-        if cap.isOpened():
-            w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-            h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-            cap.release()
-            mw, mh = _probe_native_resolution(idx)
-            devices.append({"id": idx, "path": path, "label": f"Video {idx}",
-                            "width": w, "height": h,
-                            "max_width": mw, "max_height": mh})
-    found_ids = {d["id"] for d in devices}
-    for idx in range(max_check):
-        if idx in found_ids:
+        idx = int(suffix)
+        try:
+            sizes = list_capture_sizes(idx)
+        except (OSError, RuntimeError):
             continue
-        path = f"/dev/video{idx}"
-        if not os.path.exists(path):
+        if not sizes and idx != _camera_status.get('camera_id'):
             continue
-        cap = cv2.VideoCapture(idx, cv2.CAP_V4L2)
-        if cap.isOpened():
-            w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-            h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-            cap.release()
-            mw, mh = _probe_native_resolution(idx)
-            devices.append({"id": idx, "path": path, "label": f"Video {idx}",
-                            "width": w, "height": h,
-                            "max_width": mw, "max_height": mh})
+        mw, mh = sizes[-1] if sizes else (0, 0)
+        active = _camera_status.get('camera_id') == idx and _camera_status['state'] == 'running'
+        devices.append({'id': idx, 'path': path, 'label': f'Video {idx}',
+                        'width': _camera_status.get('width', 0) if active else 0,
+                        'height': _camera_status.get('height', 0) if active else 0,
+                        'max_width': mw, 'max_height': mh,
+                        'resolutions': [f'{w}x{h}' for w, h in sizes]})
     return devices
 
 
-@app.get("/api/cameras")
+@app.get('/api/cameras')
 def list_cameras():
-    devices = _enumerate_cameras()
-    if not devices:
-        cfg = load_config()
-        cam_id = int(cfg.get("camera_id", 0))
-        mw, mh = _probe_native_resolution(cam_id)
-        devices.append({"id": cam_id, "path": f"/dev/video{cam_id}",
-                        "label": f"Video {cam_id}",
-                        "width": 0, "height": 0,
-                        "max_width": mw, "max_height": mh})
-    return devices
+    return _enumerate_cameras()
+
+
+def _validate_capture_resolution(cfg):
+    requested = cfg.get('cam_resolution')
+    resolution = parse_resolution(requested)
+    if resolution is None:
+        if requested in (None, '', '0x0', 'auto', 'Auto (native)'):
+            return
+        raise HTTPException(422, 'Resolution must be a positive WIDTHxHEIGHT or Auto')
+    camera_id = int(cfg.get('camera_id', 0))
+    try:
+        sizes = list_capture_sizes(camera_id)
+    except (OSError, RuntimeError):
+        return  # Leave the reader to report errors if the driver cannot be queried.
+    if sizes and resolution not in sizes:
+        supported = ', '.join(f'{w}x{h}' for w, h in sizes)
+        raise HTTPException(422, f'Video {camera_id} does not support {requested}; supported: {supported}')
 
 
 # --- Background reader ---
@@ -445,11 +424,8 @@ def _generate_mjpeg(camera_id, width, height, mode="annotated", quality=30, fps=
     cfg = load_config()
     if camera_id == 0 and "camera_id" in cfg:
         camera_id = int(cfg.get("camera_id", camera_id))
-    if width <= 0 or height <= 0:
-        resolution = parse_resolution(cfg.get("cam_resolution"))
-        if resolution:
-            width, height = resolution
-    _start_reader(camera_id, width, height)
+    capture_width, capture_height = parse_resolution(cfg.get("cam_resolution")) or (0, 0)
+    _start_reader(camera_id, capture_width, capture_height)
     last_frame_time = 0
     try:
         while True:
@@ -542,6 +518,7 @@ def reconfigure_camera(body: dict = None):
                    "cam_auto_exposure", "cam_exposure_absolute"}
         cfg.update({k: v for k, v in body.items() if k in allowed})
         cfg = normalize_config(cfg)
+        _validate_capture_resolution(cfg)
         save_config(cfg)
     camera_id = int(cfg.get("camera_id", 0))
     resolution = parse_resolution(cfg.get("cam_resolution"))
@@ -812,10 +789,13 @@ def update_config(body: dict):
         if k in allowed:
             cfg[k] = v
     cfg = normalize_config(cfg)
+    camera_changed = control_signature(cfg) != old_camera_signature
+    if camera_changed:
+        _validate_capture_resolution(cfg)
     save_config(cfg)
     _reinit_filter(cfg)
     _reinit_temporal(cfg)
-    if control_signature(cfg) != old_camera_signature:
+    if camera_changed:
         resolution = parse_resolution(cfg.get("cam_resolution"))
         width, height = resolution or (0, 0)
         with _camera_restart_lock:
