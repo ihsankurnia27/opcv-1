@@ -51,3 +51,21 @@ def test_unsupported_resolution_does_not_save_or_start_reader(tmp_path, monkeypa
             assert '160x120' in response.json()['detail']
     assert path.read_bytes() == original
     restart.assert_not_called()
+
+
+def test_save_waits_for_camera_readback(tmp_path, monkeypatch):
+    path = tmp_path / 'config.json'
+    path.write_text('{"camera_id": 1, "cam_resolution": "160x120"}')
+    monkeypatch.setattr(api, 'CONFIG_PATH', str(path))
+    monkeypatch.setattr(api, 'list_capture_sizes', lambda camera_id: [(160, 120)])
+    status = {'state': 'opening', 'error': None, 'camera_id': 1}
+    monkeypatch.setattr(api, '_camera_status', status)
+    monkeypatch.setattr(api, '_start_reader', Mock())
+    def complete_open(delay):
+        status.update(state='running', width=160, height=120,
+                      controls={'contrast': {'value': 17}})
+    monkeypatch.setattr(api.time, 'sleep', complete_open)
+    with TestClient(api.app) as client:
+        result = client.post('/api/config', json={'cam_contrast': 17}).json()
+    assert result['status'] == 'ok' and result['ok'] is True
+    assert result['camera']['controls']['contrast']['value'] == 17

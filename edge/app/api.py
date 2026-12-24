@@ -520,20 +520,25 @@ def reconfigure_camera(body: dict = None):
         cfg = normalize_config(cfg)
         _validate_capture_resolution(cfg)
         save_config(cfg)
+    return {**_restart_camera_and_wait(cfg), "config": cfg}
+
+
+def _restart_camera_and_wait(cfg):
     camera_id = int(cfg.get("camera_id", 0))
     resolution = parse_resolution(cfg.get("cam_resolution"))
     width, height = resolution or (0, 0)
     with _camera_restart_lock:
         _start_reader(camera_id, width, height, restart=True)
-    # Reader applies controls asynchronously; give it a short opportunity to open.
-    deadline = time.monotonic() + 5
-    while time.monotonic() < deadline and _camera_status.get("state") == "opening":
-        time.sleep(0.02)
-    camera = dict(_camera_status)
-    resolution_matches = resolution is None or resolution == (camera.get("width"), camera.get("height"))
-    if camera["state"] == "running" and not resolution_matches and not camera["error"]:
-        camera["error"] = "camera did not negotiate the requested resolution"
-    return {"ok": camera["state"] == "running" and not camera["error"], "camera": camera, "config": cfg}
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and _camera_status.get("state") == "opening":
+            time.sleep(0.02)
+        camera = dict(_camera_status)
+    if camera["state"] == "opening":
+        camera["error"] = "timed out waiting for the first camera frame"
+    if camera["state"] == "running" and resolution and not camera["error"]:
+        if resolution != (camera.get("width"), camera.get("height")):
+            camera["error"] = "camera did not negotiate the requested resolution"
+    return {"ok": camera["state"] == "running" and not camera["error"], "camera": camera}
 
 
 # --- Detection helpers ---
@@ -795,12 +800,10 @@ def update_config(body: dict):
     save_config(cfg)
     _reinit_filter(cfg)
     _reinit_temporal(cfg)
+    response = {"status": "ok", "config": cfg}
     if camera_changed:
-        resolution = parse_resolution(cfg.get("cam_resolution"))
-        width, height = resolution or (0, 0)
-        with _camera_restart_lock:
-            _start_reader(int(cfg.get("camera_id", 0)), width, height, restart=True)
-    return {"status": "ok", "config": cfg}
+        response.update(_restart_camera_and_wait(cfg))
+    return response
 
 
 # --- Presets CRUD ---

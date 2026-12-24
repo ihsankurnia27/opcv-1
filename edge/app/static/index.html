@@ -2651,7 +2651,14 @@ async function saveConfig() {
     const result = await api('POST', '/api/config', body);
     refreshSliders();
     lastSavedConfig = result.config || body;
-    refreshCameraControls();
+    if (result.ok === false) {
+      const message = 'Settings saved; camera not confirmed: ' + (result.camera?.error || result.camera?.state || 'unknown');
+      await refreshCameraControls();
+      cameraControlStatus(message, true);
+      toast(message, 'error');
+      return;
+    }
+    await refreshCameraControls();
     toast('[OK] Config written');
   } catch(e) { toast('[FAIL] ' + e.message, 'error'); }
 }
