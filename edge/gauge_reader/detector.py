@@ -19,10 +19,80 @@ import numpy as np
 from gauge_reader import angle_to_value
 from gauge_reader.find_gauge_center import find_gauge_center, find_gauge_center_legacy
 from gauge_reader.find_needle import find_needle_angle
-from gauge_reader.find_needle_radial import find_needle_angle as find_needle_angle_legacy
+from gauge_reader.find_needle_radial import (
+    _preprocess as preprocess_radial,
+    _robust_radial_angle,
+    find_needle_angle as find_needle_angle_legacy,  # compatibility alias
+)
 from gauge_reader.draw import draw_needle
 from gauge_reader.preprocess import preprocess
 from gauge_reader.temporal import CenterTracker, AngleKalman
+
+
+def _parse_bool(value, default=False):
+    """Parse booleans from JSON, form values, and legacy string configs."""
+    if isinstance(value, bool):
+        return value
+    if value is None:
+        return default
+    if isinstance(value, (int, float)):
+        return bool(value)
+    if isinstance(value, str):
+        normalized = value.strip().lower()
+        if normalized in {"1", "true", "yes", "on", "y", "t"}:
+            return True
+        if normalized in {"0", "false", "no", "off", "n", "f", ""}:
+            return False
+    return default
+
+
+def _coerce_config(config):
+    """Normalize detector settings without changing the public config API."""
+    cfg = dict(config or {})
+    # Keep the standalone detector usable with a partial/empty config too.
+    defaults = {
+        "min_value": 0.0, "max_value": 10.0, "min_angle": 45.0,
+        "max_angle": 315.0, "center_offset_y": 0, "inner_ratio": 0.60,
+        "outer_ratio": 0.80, "blur_kernel": 5, "threshold_block": 0,
+        "threshold_c": 5, "detect_method": "auto", "use_clahe": True,
+        "center_ema": 0.3, "angle_kalman_R": 0.1, "angle_kalman_Q": 0.01,
+        "circle_hough_param1": 100, "circle_hough_param2": 50,
+        "circle_hough_dp": 1.2, "circle_canny_low": 50,
+        "circle_canny_high": 150, "circle_adaptive_thresh": False,
+        "circle_dilate": 0, "circle_clahe_clip": 2.0,
+        "circle_min_circularity": 0.7, "circle_min_dist_ratio": 0.3,
+        "circle_min_radius_ratio": 0.05, "circle_max_radius_ratio": 0.45,
+        "use_roi": False, "roi_margin": 1.5, "min_confidence": 0.0,
+    }
+    for key, value in defaults.items():
+        cfg.setdefault(key, value)
+    for key in ("use_clahe", "use_roi", "circle_adaptive_thresh"):
+        if key in cfg:
+            cfg[key] = _parse_bool(cfg[key], False)
+    for key in ("min_value", "max_value", "min_angle", "max_angle",
+                "inner_ratio", "outer_ratio", "center_offset_y",
+                "circle_hough_param1", "circle_hough_param2", "circle_hough_dp",
+                "circle_canny_low", "circle_canny_high", "circle_dilate",
+                "circle_clahe_clip", "circle_min_circularity",
+                "circle_min_dist_ratio", "circle_min_radius_ratio",
+                "circle_max_radius_ratio", "blur_kernel", "threshold_block",
+                "threshold_c", "center_ema", "angle_kalman_R",
+                "angle_kalman_Q", "angle_kalman_dt", "roi_margin",
+                "min_confidence"):
+        if key in cfg and cfg[key] not in (None, ""):
+            try:
+                cfg[key] = float(cfg[key])
+                if key not in {"min_value", "max_value", "min_angle",
+                               "max_angle", "inner_ratio", "outer_ratio",
+                               "circle_hough_dp", "circle_clahe_clip",
+                               "circle_min_circularity", "circle_min_dist_ratio",
+                               "circle_min_radius_ratio", "circle_max_radius_ratio",
+                               "center_ema", "angle_kalman_R", "angle_kalman_Q",
+                               "angle_kalman_dt", "roi_margin", "min_confidence"}:
+                    cfg[key] = int(cfg[key])
+            except (TypeError, ValueError):
+                pass
+    return cfg
 
 
 class GaugeDetector:
@@ -43,7 +113,7 @@ class GaugeDetector:
 
     def __init__(self, config=None, center_tracker=None, angle_kalman=None,
                  center_tracker_lock=None, angle_kalman_lock=None):
-        self._config = config if config is not None else {}
+        self._config = _coerce_config(config)
 
         # Temporal state — caller may inject existing objects for shared state
         if center_tracker is not None:
@@ -81,7 +151,7 @@ class GaugeDetector:
                 debug_preprocess, debug_binary, debug_preprocess_ann,
                 debug_binary_ann
         """
-        cfg = {**self._config, **(config_overrides or {})}
+        cfg = _coerce_config({**self._config, **(config_overrides or {})})
         return self._run_detection(frame, cfg)
 
     def resize_for_detect(self, img):
@@ -120,6 +190,10 @@ class GaugeDetector:
                      "debug_preprocess_ann", "debug_binary_ann"]:
             result.pop(key, None)
 
+        # Failed detections do not have coordinates or an angle to annotate.
+        if result.get("error"):
+            return result
+
         ctr = result["center"]
         ctr["x"] = int(ctr["x"] * upscale)
         ctr["y"] = int(ctr["y"] * upscale)
@@ -157,8 +231,8 @@ class GaugeDetector:
             return {"error": "no frame provided"}
         if frame.size == 0:
             return {"error": "empty frame"}
-        method = cfg.get("detect_method", "auto")
-        use_clahe = cfg.get("use_clahe", True)
+        method = str(cfg.get("detect_method", "auto")).lower()
+        use_clahe = _parse_bool(cfg.get("use_clahe", True), True)
 
         h_orig, w_orig = frame.shape[:2]
         if max(w_orig, h_orig) > self._DETECT_USE_W:
@@ -243,16 +317,20 @@ class GaugeDetector:
             with (self._center_tracker_lock
                   if self._center_tracker_lock is not None
                   else contextlib.nullcontext()):
+                # Smooth successful candidates as well as using the prior for
+                # recovery.  This prevents one noisy circle candidate from
+                # moving the sampling annulus abruptly.
                 self._center_tracker.update(cx, cy, radius)
+                cx, cy, radius = (
+                    int(round(value)) for value in self._center_tracker.get()
+                )
 
         cy_adjusted = cy + int(cfg["center_offset_y"])
 
         # ── ROI crop (optional, before needle detection) ────
         roi_dx = 0
         roi_dy = 0
-        roi_enabled = cfg.get("use_roi", False)
-        if isinstance(roi_enabled, str):
-            roi_enabled = roi_enabled.lower() in ("1", "true")
+        roi_enabled = _parse_bool(cfg.get("use_roi", False), False)
         if roi_enabled:
             margin_val = float(cfg.get("roi_margin", 1.5))
             x1 = max(0, int(cx - radius * margin_val))
@@ -271,21 +349,24 @@ class GaugeDetector:
 
         # ── Needle detection ────────────────────────────────
         debug_binary = None
-        line_confidence_val = 0.0
-        radial_confidence_val = 0.0
-        strategy_consensus_val = 0.0
+        line_confidence_val = None
+        radial_confidence_val = None
+        strategy_consensus_val = None
         if method == "radial":
-            angle_deg = find_needle_angle_legacy(
-                proc, cx, cy_adjusted, radius,
-                inner_ratio=float(cfg["inner_ratio"]),
-                outer_ratio=float(cfg["outer_ratio"]),
+            radial_gray = preprocess_radial(
+                proc,
                 blur_kernel=int(cfg["blur_kernel"]),
                 threshold_block=int(cfg["threshold_block"]),
                 threshold_c=int(cfg["threshold_c"]),
             )
-            # Single strategy — moderate default confidence
-            radial_confidence_val = 0.5
-            strategy_consensus_val = 0.5
+            radial_result = _robust_radial_angle(
+                radial_gray, cx, cy_adjusted, radius,
+                float(cfg["inner_ratio"]), float(cfg["outer_ratio"]),
+            )
+            if radial_result is None:
+                return {"error": "could not find needle"}
+            angle_deg, radial_confidence_val = radial_result
+            strategy_consensus_val = radial_confidence_val
         else:
             angle_result = find_needle_angle(
                 proc, cx, cy_adjusted, radius,
@@ -303,9 +384,9 @@ class GaugeDetector:
                 return angle_result
             angle_deg = float(angle_result["angle"])
             # Extract per-strategy confidences from angle_result
-            radial_confidence_val = angle_result.get("radial_confidence") or 0.0
-            line_confidence_val = angle_result.get("line_confidence") or 0.0
-            strategy_consensus_val = angle_result.get("strategy_consensus", 0.0)
+            radial_confidence_val = angle_result.get("radial_confidence")
+            line_confidence_val = angle_result.get("line_confidence")
+            strategy_consensus_val = angle_result.get("strategy_consensus")
 
         # ── Temporal angle filter ───────────────────────────
         if method != "radial":
@@ -363,8 +444,16 @@ class GaugeDetector:
         value = angle_to_value(angle_deg, min_a, max_a, min_v, max_v)
 
         # ── Confidence computation ──────────────────────────
-        combined = (radial_confidence_val + line_confidence_val
-                    + strategy_consensus_val) / 3.0
+        strategy_values = [value for value in (
+            radial_confidence_val, line_confidence_val,
+        ) if value is not None]
+        strategy_score = float(np.mean(strategy_values)) if strategy_values else 0.0
+        if strategy_consensus_val is None:
+            combined = strategy_score
+        else:
+            # Consensus is supporting evidence, not a missing-strategy penalty.
+            combined = float(np.clip(0.7 * strategy_score +
+                                     0.3 * strategy_consensus_val, 0.0, 1.0))
 
         # ── Rejection logic ─────────────────────────────────
         min_conf = float(cfg.get("min_confidence", 0.0))

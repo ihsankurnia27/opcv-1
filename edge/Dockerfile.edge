@@ -1,7 +1,7 @@
 FROM python:3.12-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgl1 libglib2.0-0 libsm6 libxext6 libxrender-dev openssl curl git \
+    libgl1 libglib2.0-0 libsm6 libxext6 libxrender-dev openssl curl git v4l-utils \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -9,7 +9,8 @@ WORKDIR /app
 # Generate self-signed cert for HTTPS (needed for getUserMedia)
 RUN openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
     -keyout /app/key.pem -out /app/cert.pem \
-    -subj "/O=edge-gauge/CN=edge-gauge"
+    -subj "/O=edge-gauge/CN=edge-gauge" \
+    -addext "subjectAltName=DNS:edge-gauge"
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt

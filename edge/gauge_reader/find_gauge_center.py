@@ -23,15 +23,39 @@ def _hough_circles(
         gray,
         cv2.HOUGH_GRADIENT,
         dp=dp,
-        minDist=int(image_h * min_dist_ratio),
+        minDist=max(1, int(min(image_w, image_h) * min_dist_ratio)),
         param1=param1,
         param2=param2,
-        minRadius=int(image_w * min_radius_ratio),
-        maxRadius=int(image_w * max_radius_ratio),
+        minRadius=max(1, int(min(image_w, image_h) * min_radius_ratio)),
+        maxRadius=max(1, int(min(image_w, image_h) * max_radius_ratio)),
     )
     if circles is not None and len(circles) > 0:
-        c = circles[0][0]
-        return int(c[0]), int(c[1]), int(c[2])
+        # Hough's first result is not guaranteed to be the gauge.  Prefer the
+        # candidate with the strongest circumferential edge support and reject
+        # circles clipped by the image boundary.
+        candidates = []
+        angles = np.deg2rad(np.arange(0, 360, 5))
+        for c in circles[0]:
+            cx, cy, radius = map(float, c)
+            margin = min(cx - radius, cy - radius,
+                         image_w - 1 - cx - radius,
+                         image_h - 1 - cy - radius)
+            if margin < -2:
+                continue
+            xs = np.rint(cx + radius * np.cos(angles)).astype(int)
+            ys = np.rint(cy + radius * np.sin(angles)).astype(int)
+            valid = ((xs >= 1) & (xs < image_w - 1) &
+                     (ys >= 1) & (ys < image_h - 1))
+            if not np.any(valid):
+                continue
+            support = np.mean(edges[ys[valid], xs[valid]] > 0)
+            # A small boundary penalty avoids selecting a clipped rim.
+            boundary_penalty = np.clip(margin / max(1.0, radius), 0.0, 1.0)
+            score = float(support) * (0.5 + 0.5 * boundary_penalty)
+            candidates.append((score, cx, cy, radius))
+        if candidates:
+            _, cx, cy, radius = max(candidates, key=lambda item: item[0])
+            return int(cx), int(cy), int(radius)
     return None
 
 
@@ -63,8 +87,9 @@ def _contour_circularity(
     contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     best = None
     best_score = 0
-    min_area = np.pi * (image_w * min_radius_ratio) ** 2
-    max_area = np.pi * (image_w * max_radius_ratio) ** 2
+    reference_dim = min(image_w, image_h)
+    min_area = np.pi * (reference_dim * min_radius_ratio) ** 2
+    max_area = np.pi * (reference_dim * max_radius_ratio) ** 2
     for cnt in contours:
         area = cv2.contourArea(cnt)
         if area < min_area or area > max_area:

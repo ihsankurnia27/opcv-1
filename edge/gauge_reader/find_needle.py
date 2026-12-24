@@ -9,6 +9,8 @@ Strategies:
 import cv2
 import numpy as np
 
+from gauge_reader.radial_sampling import radial_scores
+
 
 def _needle_line_angle(gray, cx, cy, radius, inner_ratio, outer_ratio,
                        min_angle=None, max_angle=None):
@@ -73,49 +75,45 @@ def _needle_line_angle(gray, cx, cy, radius, inner_ratio, outer_ratio,
 
 
 def _needle_radial_angle(gray, cx, cy, radius, inner_ratio, outer_ratio):
-    """Strategy C: Darkest radial ray. Returns (angle_degrees, confidence) or None."""
-    r_inner = int(radius * inner_ratio)
-    r_outer = int(radius * outer_ratio)
-    n_angles = 360
-    n_samples = r_outer - r_inner + 1
-    if n_samples < 1:
+    """Strategy C: robust darkest radial ray.
+
+    Neighbouring rays are sampled and reduced with weighted medians.  Invalid
+    samples are not clipped to the image border, which prevents a gauge near an
+    image edge from producing a false dark ray.  The confidence combines
+    contrast, peak prominence and local ray agreement and is therefore a real
+    quality estimate rather than a fixed strategy score.
+    """
+    scores, coverage = radial_scores(gray, cx, cy, radius, inner_ratio, outer_ratio)
+    valid = np.isfinite(scores)
+    if not np.any(valid):
         return None
 
-    thetas = np.deg2rad(np.arange(n_angles))
-    cos_t = np.cos(thetas)
-    sin_t = np.sin(thetas)
-    ray = np.arange(n_samples)
-    x_offsets = (cos_t[:, np.newaxis] * (r_inner + ray)).astype(int)
-    y_offsets = (sin_t[:, np.newaxis] * (r_inner + ray)).astype(int)
-    h, w = gray.shape[:2]
-    xs = np.clip(cx + x_offsets, 0, w - 1)
-    ys = np.clip(cy + y_offsets, 0, h - 1)
-    intensities = gray[ys, xs]
-    mean_intensities = np.mean(intensities, axis=1)
-    best_idx = int(np.argmin(mean_intensities))
+    # Circular smoothing retains a broad painted needle while suppressing ticks.
+    triple = np.concatenate([scores, scores, scores])
+    kernel = np.ones(5, dtype=float) / 5.0
+    smoothed = np.convolve(np.nan_to_num(triple, nan=np.nanmedian(scores)),
+                           kernel, mode="same")[360:720]
+    best_idx = int(np.nanargmin(np.where(valid, smoothed, np.inf)))
 
-    # Sub-degree parabola fit
-    n = len(mean_intensities)
-    idx = np.arange(max(0, best_idx - 2), min(n, best_idx + 3))
-    if len(idx) >= 3:
-        coeffs = np.polyfit(idx, mean_intensities[idx], 2)
-        if coeffs[0] > 0:
-            vertex = -coeffs[1] / (2 * coeffs[0])
-            refined = float(np.clip(vertex, idx[0], idx[-1]))
-        else:
-            refined = float(best_idx)
+    # Sub-degree refinement, with circular indexing at 0/360.
+    idx = np.arange(best_idx - 2, best_idx + 3)
+    vals = smoothed[idx % 360]
+    coeffs = np.polyfit(idx, vals, 2) if len(idx) >= 3 else None
+    if coeffs is not None and coeffs[0] > 0:
+        refined = float(np.clip(-coeffs[1] / (2 * coeffs[0]), idx[0], idx[-1])) % 360
     else:
         refined = float(best_idx)
 
-    # Confidence: how much darker the minimum is vs median
-    med = np.median(mean_intensities)
-    min_val = mean_intensities[best_idx]
-    if med > 0:
-        contrast = (med - min_val) / med
-    else:
-        contrast = 0
-    confidence = min(1.0, contrast * 5)
-
+    finite = smoothed[valid]
+    baseline = float(np.median(finite))
+    spread = float(np.median(np.abs(finite - baseline)))
+    best = float(smoothed[best_idx])
+    # Contrast is bounded and noise-aware; zero-spread images have no signal.
+    contrast = max(0.0, baseline - best) / max(1.0, abs(baseline))
+    prominence = max(0.0, baseline - best) / max(1.0, 2.0 * spread)
+    confidence = float(np.clip(0.55 * min(1.0, contrast * 8.0) +
+                              0.45 * min(1.0, prominence), 0.0, 1.0))
+    confidence *= float(np.clip(coverage[best_idx], 0.0, 1.0))
     return refined, confidence
 
 
@@ -168,8 +166,9 @@ def _vote_angles(candidates):
                 used.add(j)
         groups.append(group)
 
-    # Pick largest group
-    best_group = max(groups, key=len)
+    # Prefer the group with the strongest total evidence; group size is a
+    # secondary tie breaker so one very strong candidate beats weak clutter.
+    best_group = max(groups, key=lambda group: (sum(w for _, w in group), len(group)))
 
     if len(best_group) >= 2:
         # Weighted average (vector mean for wrap safety)

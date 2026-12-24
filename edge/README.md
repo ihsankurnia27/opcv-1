@@ -15,13 +15,23 @@ Runs on Orange Pi (or any Linux device with camera). FastAPI + OpenCV detects an
 # First time: create shared network
 docker network create uvls-net
 
-# Copy & edit config
-cp config.json.example config.json
-# edit config.json — set point name, calibration params, server_api_url, api_key
+# Create writable config directory; migrate existing calibration if present.
+install -d -m 700 runtime
+if [ -f config.json ]; then
+  install -m 600 config.json runtime/config.json
+else
+  install -m 600 config.json.example runtime/config.json
+fi
+# Edit runtime/config.json to set the point, calibration, and upload settings.
 
 # Start
-docker compose up -d
+docker compose up -d --build
 ```
+
+The API atomically updates `runtime/config.json`. The optional scheduler reads
+the same directory read-only and requests JPEGs from the API; it does not open
+the camera. When the upload destination is reachable, start it with
+`docker compose --profile push up -d pusher`.
 
 ## WireGuard (remote edge)
 
@@ -59,13 +69,13 @@ The redirect container is `nginx:alpine`, no config needed beyond default.conf.
 # Clone on edge device
 git clone https://github.com/ihsankurnia27/opcv-1.git /root/opcv-1
 ln -s /root/opcv-1/edge /root/edge
-cp /root/edge/config.json.example /root/edge/config.json
-# edit config.json with real secrets
+cd /root/edge
+# Follow Quick Start to initialize runtime/config.json.
 ```
 
 `config.json` is gitignored — secrets never committed.
 
-**Camera**: USB camera on Orange Pi is `/dev/video1` (video0 = SoC hw encoder). Set `"camera_id": 1` in config.json. Compose mounts only `/dev/video0` by default — add entries for other devices as needed.
+**Camera**: USB camera on Orange Pi is `/dev/video1` (video0 = SoC hw encoder). Set `"camera_id": 1` in runtime/config.json. Adjust the Compose device list if the camera is enumerated differently.
 
 ## Auto-Update (cron)
 
@@ -103,7 +113,7 @@ Light gallery theme with neon pink (#e11d48) accents. Instrument Serif + Sora fo
 - Auto-calibrate (variance gap detection) and Manual Cal (tap-to-mark on annotated frame)
 - One-shot capture, continuous detect mode
 - Config save/load, camera enumeration, points list from server
-- In-place update (git fetch + docker compose build)
+- Version display; deploy updates from the host with Docker Compose
 
 ## Detection Fine-Tuning Guide
 

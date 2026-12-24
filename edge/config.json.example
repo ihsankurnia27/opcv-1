@@ -10,7 +10,7 @@
   "blur_kernel": "5",
   "threshold_block": "15",
   "threshold_c": "5",
-  "interval_seconds": "3600",
+  "interval_seconds": 300,
   "camera_id": 0,
   "cam_resolution": "0x0",
   "filter_alpha": 0.15,

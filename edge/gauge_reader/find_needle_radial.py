@@ -2,6 +2,7 @@ import numpy as np
 import cv2
 
 from gauge_reader.draw import draw_needle  # noqa: F401 — re-exported for legacy callers
+from gauge_reader.radial_sampling import sample_radial, radial_scores
 
 
 def _preprocess(image, blur_kernel=5, threshold_block=0, threshold_c=5):
@@ -18,21 +19,13 @@ def _preprocess(image, blur_kernel=5, threshold_block=0, threshold_c=5):
 
 
 def _sample_radial(gray, cx, cy, radius, inner_ratio, outer_ratio):
-    """Vectorized radial sampling. Returns intensities array (360, n_samples)."""
-    h, w = gray.shape[:2]
-    n_angles = 360
-    r_inner = int(radius * inner_ratio)
-    r_outer = int(radius * outer_ratio)
-    n_samples = max(1, r_outer - r_inner + 1)
-    thetas = np.deg2rad(np.arange(n_angles))
-    cos_t = np.cos(thetas)
-    sin_t = np.sin(thetas)
-    ray = np.arange(n_samples)
-    x_offsets = (cos_t[:, np.newaxis] * (r_inner + ray)).astype(int)
-    y_offsets = (sin_t[:, np.newaxis] * (r_inner + ray)).astype(int)
-    xs = np.clip(cx + x_offsets, 0, w - 1)
-    ys = np.clip(cy + y_offsets, 0, h - 1)
-    return gray[ys, xs]  # (360, n_samples)
+    """Compatibility wrapper returning the centre-ray samples.
+
+    Sampling is no longer clipped to the image edge.  Invalid points are NaN,
+    allowing callers to account for coverage instead of treating a border pixel
+    as part of every ray.
+    """
+    return sample_radial(gray, cx, cy, radius, inner_ratio, outer_ratio)[:, :, 2]
 
 
 def compute_variance_profile(image, cx, cy, radius,
@@ -48,9 +41,10 @@ def compute_variance_profile(image, cx, cy, radius,
     """
     gray = _preprocess(image, blur_kernel, threshold_block, threshold_c)
     intensities = _sample_radial(gray, cx, cy, radius, inner_ratio, outer_ratio)
-    variances = np.var(intensities.astype(np.float32), axis=1)
-    if np.median(variances) < 10.0:
+    variances = np.nanvar(intensities.astype(np.float32), axis=1)
+    if not np.isfinite(variances).any() or np.nanmedian(variances) < 10.0:
         return None, None
+    variances = np.nan_to_num(variances, nan=float(np.nanmedian(variances)))
     kernel = np.ones(5) / 5
     triple = np.concatenate([variances, variances, variances])
     smoothed = np.convolve(triple, kernel, mode='same')[360:720]
@@ -71,52 +65,37 @@ def find_needle_angle(image, cx, cy, radius, inner_ratio=0.60, outer_ratio=0.80,
     threshold_block: adaptive threshold block size (0 = skip threshold).
     threshold_c: constant subtracted from local mean.
 
-    Returns angle in degrees (0 = right, 90 = up, 180 = left, 270 = down).
+    Returns angle in image coordinates (0 = right, 90 = down, 180 = left,
+    270 = up), matching OpenCV's ``atan2(dy, dx)`` convention.
     """
     gray = _preprocess(image, blur_kernel, threshold_block, threshold_c)
-    h, w = gray.shape[:2]
+    result = _robust_radial_angle(gray, cx, cy, radius, inner_ratio, outer_ratio)
+    return result[0] if result is not None else None
 
-    # sampling radius: inner_ratio to outer_ratio avoids tick marks + center pin
-    r_inner = int(radius * inner_ratio)
-    r_outer = int(radius * outer_ratio)
-    n_angles = 360
-    n_samples = r_outer - r_inner + 1
 
-    # precompute unit vectors for each angle
-    thetas = np.deg2rad(np.arange(n_angles))
-    cos_t = np.cos(thetas)
-    sin_t = np.sin(thetas)
-
-    # for each angle, sample n_samples pixels along the radial line
-    # optimised: for each radial point, compute its contribution to all angles
-    # then stack into (n_angles, n_samples) array
-    ray = np.arange(n_samples)
-    x_offsets = (cos_t[:, np.newaxis] * (r_inner + ray)).astype(int)
-    y_offsets = (sin_t[:, np.newaxis] * (r_inner + ray)).astype(int)
-
-    xs = np.clip(cx + x_offsets, 0, w - 1)
-    ys = np.clip(cy + y_offsets, 0, h - 1)
-
-    intensities = gray[ys, xs]  # (360, n_samples)
-    mean_intensities = np.mean(intensities, axis=1)
-
-    best_idx = int(np.argmin(mean_intensities))
-
-    # sub-degree refinement: fit parabola around best ±2°
-    def parabola_fit(i):
-        idx = np.arange(max(0, i - 2), min(n_angles, i + 3))
-        if len(idx) < 3:
-            return float(i)
-        coeffs = np.polyfit(idx, mean_intensities[idx], 2)
-        if coeffs[0] > 0:  # concave up -> minimum
-            vertex = -coeffs[1] / (2 * coeffs[0])
-            return float(np.clip(vertex, idx[0], idx[-1]))
-        return float(i)
-
-    refined = parabola_fit(best_idx)
-    angle_deg = refined  # 0-360 degrees
-
-    return angle_deg
+def _robust_radial_angle(gray, cx, cy, radius, inner_ratio, outer_ratio):
+    """Return ``(angle, confidence)`` using weighted multi-ray scoring."""
+    scores, coverage = radial_scores(gray, cx, cy, radius, inner_ratio, outer_ratio)
+    valid = np.isfinite(scores)
+    if not np.any(valid):
+        return None
+    filled = np.where(valid, scores, np.nanmedian(scores[valid]))
+    smoothed = np.convolve(np.concatenate([filled, filled, filled]),
+                           np.ones(5) / 5, mode="same")[360:720]
+    best_idx = int(np.argmin(smoothed))
+    idx = np.arange(best_idx - 2, best_idx + 3)
+    coeffs = np.polyfit(idx, smoothed[idx % 360], 2)
+    refined = float(best_idx)
+    if coeffs[0] > 0:
+        refined = float(np.clip(-coeffs[1] / (2 * coeffs[0]), idx[0], idx[-1]) % 360)
+    baseline = float(np.median(smoothed[valid]))
+    spread = float(np.median(np.abs(smoothed[valid] - baseline)))
+    contrast = max(0.0, baseline - smoothed[best_idx]) / max(1.0, abs(baseline))
+    prominence = max(0.0, baseline - smoothed[best_idx]) / max(1.0, 2 * spread)
+    confidence = float(np.clip(0.55 * min(1, 8 * contrast) +
+                              0.45 * min(1, prominence), 0, 1))
+    confidence *= float(np.clip(coverage[best_idx], 0, 1))
+    return refined, confidence
 
 
 def detect_scale_range(image, cx, cy, radius,
@@ -135,11 +114,12 @@ def detect_scale_range(image, cx, cy, radius,
     intensities = _sample_radial(gray, cx, cy, radius, inner_ratio, outer_ratio)
 
     # Variance per angle: tick marks = high variance, gap = low variance
-    variances = np.var(intensities.astype(np.float32), axis=1)
+    variances = np.nanvar(intensities.astype(np.float32), axis=1)
 
     # Guard: image too uniform (no scale marks)
-    if np.median(variances) < 10.0:
+    if not np.isfinite(variances).any() or np.nanmedian(variances) < 10.0:
         return None
+    variances = np.nan_to_num(variances, nan=float(np.nanmedian(variances)))
 
     # Smooth variance to suppress needle dip
     kernel = np.ones(5) / 5

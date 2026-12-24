@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import threading
+import tempfile
 import time
 import uuid
 from datetime import datetime
@@ -16,7 +17,7 @@ import cv2
 import numpy as np
 from fastapi import FastAPI, File, Form, UploadFile, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -26,6 +27,8 @@ from gauge_reader.find_needle_radial import draw_needle, detect_scale_range, com
 from gauge_reader.temporal import CenterTracker, AngleKalman
 from gauge_reader.value_filter import ValueFilter
 from gauge_reader.detector import GaugeDetector
+from app.camera_controls import apply_controls, control_signature, list_controls, read_controls
+from app.config_utils import as_bool, normalize_config, parse_resolution
 
 CONFIG_PATH = os.environ.get("CONFIG_PATH", "/app/config.json")
 
@@ -82,6 +85,7 @@ def load_config():
     if os.path.exists(CONFIG_PATH):
         with open(CONFIG_PATH) as f:
             defaults.update(json.load(f))
+    defaults = normalize_config(defaults)
     defaults.setdefault("camera_id", 0)
     defaults.setdefault("cam_resolution", "0x0")
     defaults.setdefault("filter_alpha", 0.15)
@@ -108,8 +112,19 @@ def load_config():
 
 
 def save_config(cfg):
-    with open(CONFIG_PATH, "w") as f:
-        json.dump(cfg, f, indent=2)
+    cfg = normalize_config(cfg)
+    parent = os.path.dirname(os.path.abspath(CONFIG_PATH))
+    with tempfile.NamedTemporaryFile(mode="w", dir=parent, delete=False) as f:
+        tmp_path = f.name
+        try:
+            json.dump(cfg, f, indent=2, allow_nan=False)
+            f.flush()
+            os.fsync(f.fileno())
+            f.close()
+            os.replace(tmp_path, CONFIG_PATH)
+        finally:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
 
 
 # --- Camera: single background reader ---
@@ -124,6 +139,8 @@ _frame_buffer_lock = threading.Lock()
 _bg_reader = None
 _bg_reader_lock = threading.Lock()
 _bg_stop = threading.Event()
+_camera_restart_lock = threading.Lock()
+_camera_status = {"state": "stopped", "camera_id": None, "controls": {}, "error": None}
 
 # Keys allowed for runtime detection config overrides (stream-detect-config + presets)
 ALLOWED_DETECT_KEYS = {
@@ -262,49 +279,55 @@ def list_cameras():
 
 # --- Background reader ---
 
-def _start_reader(camera_id, width, height):
-    global _bg_reader
+def _start_reader(camera_id, width, height, restart=False):
+    global _bg_reader, _camera_status
     with _bg_reader_lock:
         if _bg_reader is not None and _bg_reader.is_alive():
-            return
+            if not restart:
+                return
+            _bg_stop.set()
+            _bg_reader.join(timeout=3)
+            if _bg_reader.is_alive():
+                raise HTTPException(503, "previous camera reader is still stopping; retry shortly")
         _bg_stop.clear()
+        _camera_status = {"state": "opening", "camera_id": camera_id, "controls": {}, "error": None}
+        with _center_tracker_lock:
+            _center_tracker.reset()
+        with _angle_kalman_lock:
+            _angle_kalman.reset()
         _bg_reader = threading.Thread(
             target=_reader_loop,
             args=(camera_id, width, height),
             daemon=True,
+            name=f"camera-reader-{camera_id}",
         )
         _bg_reader.start()
 
 
 def _reader_loop(camera_id, width, height):
-    global _stream_jpeg, _stream_detect
+    global _camera_status, _stream_jpeg, _stream_detect
     cap = cv2.VideoCapture(camera_id, cv2.CAP_V4L2)
     if not cap.isOpened():
+        _camera_status = {"state": "error", "camera_id": camera_id, "controls": {}, "error": "could not open camera"}
+        cap.release()
         return
     cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
-    cap.set(cv2.CAP_PROP_FPS, 60)
-    # Only set resolution if explicitly requested, otherwise use camera default to avoid stretching
+    cap.set(cv2.CAP_PROP_FPS, 30)
+    # Apply the configured resolution before the first frame.
     if width > 0 and height > 0:
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, int(width))
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, int(height))
     cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
 
-    # Apply V4L2 controls from config
     cfg = load_config()
-    brightness = int(cfg.get("cam_brightness", -1))
-    if brightness >= 0:
-        cap.set(cv2.CAP_PROP_BRIGHTNESS, brightness)
-    contrast = int(cfg.get("cam_contrast", -1))
-    if contrast >= 0:
-        cap.set(cv2.CAP_PROP_CONTRAST, contrast)
-    gain = int(cfg.get("cam_gain", -1))
-    if gain >= 0:
-        cap.set(cv2.CAP_PROP_GAIN, gain)
-    auto_exp = cfg.get("cam_auto_exposure", True)
-    cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, 1 if auto_exp else 0)
-    exposure = int(cfg.get("cam_exposure_absolute", -1))
-    if exposure >= 0:
-        cap.set(cv2.CAP_PROP_EXPOSURE, exposure)
+    try:
+        applied_controls = apply_controls(camera_id, cfg)
+    except Exception as exc:
+        # Detection should still work when v4l2-ctl is unavailable, but expose
+        # the failure instead of silently pretending that controls were set.
+        applied_controls = {}
+        _camera_status["error"] = f"camera controls: {exc}"
+    _camera_status.update({"controls": applied_controls})
 
     last_detect = 0
     try:
@@ -312,6 +335,10 @@ def _reader_loop(camera_id, width, height):
             ret, frame = cap.read()
             if ret and frame is not None and frame.size > 0:
                 now = time.time()
+                with _frame_buffer_lock:
+                    _frame_buffer[camera_id] = {"frame": frame, "ts": now}
+                if _camera_status["state"] == "opening":
+                    _camera_status.update({"state": "running", "width": frame.shape[1], "height": frame.shape[0]})
 
                 # Invalidate raw JPEG cache — stream re-encodes on demand at Q30
                 with _raw_jpeg_lock:
@@ -323,7 +350,7 @@ def _reader_loop(camera_id, width, height):
                 # If we have a recent successful detection, draw overlay on every frame
                 if _stream_detect and not _stream_detect.get("error"):
                     with _detect_config_lock:
-                        cfg = _detect_config.copy() if _detect_config else load_config()
+                        cfg = {**load_config(), **_detect_config}
                     angle_deg = float(_stream_detect["angle"])
                     ctr = _stream_detect["center"]
                     annotated = draw_needle(frame.copy(),
@@ -336,7 +363,7 @@ def _reader_loop(camera_id, width, height):
 
                 if now - last_detect >= 0.2:
                     with _detect_config_lock:
-                        cfg = _detect_config.copy() if _detect_config else load_config()
+                        cfg = {**load_config(), **_detect_config}
                     if cfg:
                         try:
                             result = _run_detection(frame, cfg)
@@ -392,11 +419,10 @@ def _reader_loop(camera_id, width, height):
                             _stream_detect = {"error": str(e)}
                     last_detect = now
 
-                with _frame_buffer_lock:
-                    _frame_buffer[camera_id] = {"frame": frame, "ts": now}
             time.sleep(0.01)
     finally:
         cap.release()
+        _camera_status.update({"state": "stopped", "controls": {}})
         with _frame_buffer_lock:
             _frame_buffer.pop(camera_id, None)
         _stream_jpeg.clear()
@@ -416,6 +442,13 @@ def _get_frame(camera_id):
 # --- MJPEG stream ---
 
 def _generate_mjpeg(camera_id, width, height, mode="annotated", quality=30, fps=5):
+    cfg = load_config()
+    if camera_id == 0 and "camera_id" in cfg:
+        camera_id = int(cfg.get("camera_id", camera_id))
+    if width <= 0 or height <= 0:
+        resolution = parse_resolution(cfg.get("cam_resolution"))
+        if resolution:
+            width, height = resolution
     _start_reader(camera_id, width, height)
     last_frame_time = 0
     try:
@@ -486,9 +519,44 @@ def clear_stream_detect_config():
 
 @app.get("/api/stream-status")
 def stream_status():
-    if _stream_detect is not None:
-        return _stream_detect
-    return {"value": None, "angle": None, "center": None}
+    result = dict(_stream_detect) if _stream_detect is not None else {"value": None, "angle": None, "center": None}
+    result["camera"] = dict(_camera_status)
+    return result
+
+
+@app.get("/api/camera/controls")
+def camera_controls(camera_id: int = Query(None)):
+    cfg = load_config()
+    camera_id = int(cfg.get("camera_id", 0) if camera_id is None else camera_id)
+    try:
+        return {"camera_id": camera_id, "controls": list_controls(camera_id), "applied": read_controls(camera_id)}
+    except Exception as exc:
+        raise HTTPException(503, f"camera controls unavailable: {exc}")
+
+
+@app.post("/api/camera/reconfigure")
+def reconfigure_camera(body: dict = None):
+    cfg = load_config()
+    if body:
+        allowed = {"camera_id", "cam_resolution", "cam_brightness", "cam_contrast", "cam_gain",
+                   "cam_auto_exposure", "cam_exposure_absolute"}
+        cfg.update({k: v for k, v in body.items() if k in allowed})
+        cfg = normalize_config(cfg)
+        save_config(cfg)
+    camera_id = int(cfg.get("camera_id", 0))
+    resolution = parse_resolution(cfg.get("cam_resolution"))
+    width, height = resolution or (0, 0)
+    with _camera_restart_lock:
+        _start_reader(camera_id, width, height, restart=True)
+    # Reader applies controls asynchronously; give it a short opportunity to open.
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline and _camera_status.get("state") == "opening":
+        time.sleep(0.02)
+    camera = dict(_camera_status)
+    resolution_matches = resolution is None or resolution == (camera.get("width"), camera.get("height"))
+    if camera["state"] == "running" and not resolution_matches and not camera["error"]:
+        camera["error"] = "camera did not negotiate the requested resolution"
+    return {"ok": camera["state"] == "running" and not camera["error"], "camera": camera, "config": cfg}
 
 
 # --- Detection helpers ---
@@ -507,6 +575,10 @@ def _run_detection(frame, cfg):
 
 
 def _finalize_detect_result(result, full_img, upscale, cfg, need_annotation=True):
+    if result.get("error"):
+        for key in ["debug_preprocess", "debug_binary", "debug_preprocess_ann", "debug_binary_ann"]:
+            result.pop(key, None)
+        return result
     # Strip debug images — numpy arrays not JSON-serializable
     for key in ["debug_preprocess", "debug_binary", "debug_preprocess_ann", "debug_binary_ann"]:
         result.pop(key, None)
@@ -576,7 +648,7 @@ def one_shot(
                   ("circle_clahe_clip", circle_clahe_clip),
                   ("use_roi", use_roi),
                   ("roi_margin", roi_margin)]:
-        if v is not None:
+        if isinstance(v, (int, float)):
             cfg[k] = v
 
     cam_id = int(cfg.get("camera_id", 0))
@@ -589,6 +661,29 @@ def one_shot(
         return result
 
     return _finalize_detect_result(result, full, 1.0, cfg)
+
+
+@app.get("/api/frame.jpg")
+def frame_jpg(camera_id: int = Query(None), quality: int = Query(90, ge=20, le=100)):
+    cfg = load_config()
+    camera_id = int(cfg.get("camera_id", 0) if camera_id is None else camera_id)
+    frame = _get_frame(camera_id)
+    if frame is None:
+        resolution = parse_resolution(cfg.get("cam_resolution"))
+        width, height = resolution or (0, 0)
+        _start_reader(camera_id, width, height)
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            frame = _get_frame(camera_id)
+            if frame is not None:
+                break
+            time.sleep(0.02)
+    if frame is None:
+        raise HTTPException(503, "camera frame unavailable")
+    ok, encoded = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, quality])
+    if not ok:
+        raise HTTPException(500, "failed to encode camera frame")
+    return Response(encoded.tobytes(), media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/debug-frame")
@@ -712,12 +807,19 @@ def update_config(body: dict):
         "use_roi", "roi_margin",
         "min_confidence",
     }
+    old_camera_signature = control_signature(cfg)
     for k, v in body.items():
         if k in allowed:
             cfg[k] = v
+    cfg = normalize_config(cfg)
     save_config(cfg)
     _reinit_filter(cfg)
     _reinit_temporal(cfg)
+    if control_signature(cfg) != old_camera_signature:
+        resolution = parse_resolution(cfg.get("cam_resolution"))
+        width, height = resolution or (0, 0)
+        with _camera_restart_lock:
+            _start_reader(int(cfg.get("camera_id", 0)), width, height, restart=True)
     return {"status": "ok", "config": cfg}
 
 

@@ -747,6 +747,27 @@ input[type="range"]:focus::-moz-range-thumb {
   box-shadow: 0 0 0 3px rgba(20,184,166,0.3);
 }
 
+/* CAMERA CONTROLS */
+.camera-help, .camera-readback, .camera-controls-status {
+  font-size: .75rem;
+  color: var(--md-on-surface-variant);
+}
+.camera-help, .camera-controls-status { margin-bottom: 10px; }
+.camera-readback { margin-top: 4px; }
+.camera-controls-status[data-error="true"] { color: var(--md-error); }
+.camera-leave {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  color: var(--md-primary);
+  font: inherit;
+  font-size: .75rem;
+  text-decoration: underline;
+}
+.camera-leave:disabled, .camera-slider:disabled { opacity: .45; cursor: not-allowed; }
+.camera-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
 /* PRESET CARD */
 .preset-info {
   font-size: .75rem;
@@ -907,52 +928,62 @@ input[type="range"]:focus::-moz-range-thumb {
     <div class="card">
       <div class="card-title" style="display:flex;justify-content:space-between;align-items:center">
         <span>Camera Controls (V4L2)</span>
-        <button class="btn btn-xs" onclick="resetCard('camera')">Reset</button>
+        <button type="button" class="btn btn-xs" id="btn-camera-reset" onclick="resetCard('camera')">Reset</button>
       </div>
-      <div class="field-row single">
-        <div class="field-group" style="opacity:0.7;font-size:.7rem">
-          Values take effect after a stream restart. Set to -1 to leave at driver default.
+      <p class="camera-help">Edge camera only. Sliders show requested values. Apply saves the selected camera, resolution, and controls. Leave unchanged (−1) skips writing a control; it does not restore the driver default.</p>
+      <p class="camera-controls-status" id="camera-controls-status" role="status">Waiting for camera selection…</p>
+      <div class="field-row">
+        <div class="field-group"><label for="cam_brightness_slider">Brightness</label>
+          <div class="slider-container">
+            <input type="range" class="camera-slider" id="cam_brightness_slider" min="-128" max="127" step="1" value="-1" aria-describedby="cam_brightness_actual" oninput="onSliderInput(this,'cam_brightness')">
+            <span id="cam_brightness_val" class="slider-value">Leave</span>
+          </div>
+          <input id="cam_brightness" type="number" style="display:none" value="-1">
+          <div class="camera-readback" id="cam_brightness_actual">Actual: —</div>
+          <button type="button" class="camera-leave" id="cam_brightness_leave" onclick="leaveCameraControl('cam_brightness')" disabled>Leave unchanged</button>
+        </div>
+        <div class="field-group"><label for="cam_contrast_slider">Contrast</label>
+          <div class="slider-container">
+            <input type="range" class="camera-slider" id="cam_contrast_slider" min="0" max="63" step="1" value="-1" aria-describedby="cam_contrast_actual" oninput="onSliderInput(this,'cam_contrast')">
+            <span id="cam_contrast_val" class="slider-value">Leave</span>
+          </div>
+          <input id="cam_contrast" type="number" style="display:none" value="-1">
+          <div class="camera-readback" id="cam_contrast_actual">Actual: —</div>
+          <button type="button" class="camera-leave" id="cam_contrast_leave" onclick="leaveCameraControl('cam_contrast')" disabled>Leave unchanged</button>
         </div>
       </div>
       <div class="field-row">
-        <div class="field-group"><label>Brightness</label>
+        <div class="field-group"><label for="cam_gain_slider">Gain</label>
           <div class="slider-container">
-            <input type="range" id="cam_brightness_slider" min="-1" max="255" step="1" value="-1" oninput="onSliderInput(this,'cam_brightness')">
-            <span id="cam_brightness_val" class="slider-value">-1</span>
+            <input type="range" class="camera-slider" id="cam_gain_slider" min="0" max="63" step="1" value="-1" aria-describedby="cam_gain_actual" oninput="onSliderInput(this,'cam_gain')">
+            <span id="cam_gain_val" class="slider-value">Leave</span>
           </div>
-          <input id="cam_brightness" type="number" style="display:none" step="1" value="-1" min="-1" max="255">
+          <input id="cam_gain" type="number" style="display:none" value="-1">
+          <div class="camera-readback" id="cam_gain_actual">Actual: —</div>
+          <button type="button" class="camera-leave" id="cam_gain_leave" onclick="leaveCameraControl('cam_gain')" disabled>Leave unchanged</button>
         </div>
-        <div class="field-group"><label>Contrast</label>
+        <div class="field-group"><label for="cam_exposure_absolute_slider">Exposure (100 µs)</label>
           <div class="slider-container">
-            <input type="range" id="cam_contrast_slider" min="-1" max="255" step="1" value="-1" oninput="onSliderInput(this,'cam_contrast')">
-            <span id="cam_contrast_val" class="slider-value">-1</span>
+            <input type="range" class="camera-slider" id="cam_exposure_absolute_slider" min="1" max="10000" step="1" value="-1" aria-describedby="cam_exposure_absolute_actual" oninput="onSliderInput(this,'cam_exposure_absolute')">
+            <span id="cam_exposure_absolute_val" class="slider-value">Leave</span>
           </div>
-          <input id="cam_contrast" type="number" style="display:none" step="1" value="-1" min="-1" max="255">
-        </div>
-      </div>
-      <div class="field-row">
-        <div class="field-group"><label>Gain</label>
-          <div class="slider-container">
-            <input type="range" id="cam_gain_slider" min="-1" max="255" step="1" value="-1" oninput="onSliderInput(this,'cam_gain')">
-            <span id="cam_gain_val" class="slider-value">-1</span>
-          </div>
-          <input id="cam_gain" type="number" style="display:none" step="1" value="-1" min="-1" max="255">
-        </div>
-        <div class="field-group"><label>Exposure (abs)</label>
-          <div class="slider-container">
-            <input type="range" id="cam_exposure_absolute_slider" min="-1" max="10000" step="10" value="-1" oninput="onSliderInput(this,'cam_exposure_absolute')">
-            <span id="cam_exposure_absolute_val" class="slider-value">-1</span>
-          </div>
-          <input id="cam_exposure_absolute" type="number" style="display:none" step="1" value="-1" min="-1" max="10000">
+          <input id="cam_exposure_absolute" type="number" style="display:none" value="-1">
+          <div class="camera-readback" id="cam_exposure_absolute_actual">Actual: —</div>
+          <button type="button" class="camera-leave" id="cam_exposure_absolute_leave" onclick="leaveCameraControl('cam_exposure_absolute')" disabled>Leave unchanged</button>
         </div>
       </div>
       <div class="field-row single">
         <div class="field-group">
           <label style="display:flex;align-items:center;gap:8px">
-            <input type="checkbox" id="cam_auto_exposure" checked style="width:auto">
-            Auto Exposure
+            <input type="checkbox" id="cam_auto_exposure" checked aria-describedby="cam_auto_exposure_actual">
+            Requested auto exposure
           </label>
+          <div class="camera-readback" id="cam_auto_exposure_actual">Actual: —</div>
         </div>
+      </div>
+      <div class="camera-actions">
+        <button type="button" class="btn btn-sm btn-outlined" id="btn-camera-refresh" onclick="refreshCameraControls()">Refresh</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-camera-apply" onclick="applyCameraControls()" disabled>Apply</button>
       </div>
     </div>
 
@@ -1431,7 +1462,17 @@ async function api(method, path, body) {
     opts.body = JSON.stringify(body);
   }
   const r = await fetch(API + path, opts);
-  if (!r.ok) throw new Error(await r.text());
+  if (!r.ok) {
+    const text = await r.text();
+    let message = text || `HTTP ${r.status}`;
+    try {
+      const { detail } = JSON.parse(text);
+      if (typeof detail === 'string') message = detail;
+    } catch (_) { /* non-JSON response */ }
+    const error = new Error(message);
+    error.status = r.status;
+    throw error;
+  }
   return r.json();
 }
 
@@ -1485,11 +1526,17 @@ const SLIDER_RANGES = {
     angle_kalman_R: { min: 0.01, max: 5.0, step: 0.05 },
     angle_kalman_Q: { min: 0.001, max: 1.0, step: 0.005 },
     interval_seconds: { min: 30, max: 86400, step: 30 },
-    cam_brightness: { min: -1, max: 255, step: 1 },
-    cam_contrast: { min: -1, max: 255, step: 1 },
-    cam_gain: { min: -1, max: 255, step: 1 },
-    cam_exposure_absolute: { min: -1, max: 10000, step: 10 },
+    cam_brightness: { min: -128, max: 127, step: 1 },
+    cam_contrast: { min: 0, max: 63, step: 1 },
+    cam_gain: { min: 0, max: 63, step: 1 },
+    cam_exposure_absolute: { min: 1, max: 10000, step: 1 },
 };
+
+const CAMERA_NUMBER_FIELDS = ['cam_brightness', 'cam_contrast', 'cam_gain', 'cam_exposure_absolute'];
+let discoveredCameraControls = null;
+let cameraControlRequest = 0;
+let cameraApplying = false;
+let cameraList = [];
 
 // === Health ===
 async function checkHealth() {
@@ -1511,7 +1558,9 @@ async function checkHealth() {
 async function enumerateCameras() {
   try {
     const list = await api('GET', '/api/cameras');
+    cameraList = list;
     const sel = q('camera_id');
+    const selected = sel.value || sel.dataset.saved;
     sel.innerHTML = '';
     if (!list.length) {
       const o = document.createElement('option');
@@ -1526,12 +1575,12 @@ async function enumerateCameras() {
         sel.appendChild(o);
       });
     }
-    const saved = sel.dataset.saved;
-    if (saved && [...sel.options].some(o => o.value === saved)) {
-      sel.value = saved;
+    if (selected && [...sel.options].some(o => o.value === selected)) {
+      sel.value = selected;
     }
-    updateNativeResLabel(list);
+    updateNativeResLabel(cameraList);
   } catch(e) { toast('[FAIL] Camera scan: ' + e.message, 'error'); }
+  refreshCameraControls();
 }
 
 function updateNativeResLabel(list) {
@@ -1542,6 +1591,179 @@ function updateNativeResLabel(list) {
     label.textContent = 'native: ' + cam.max_width + 'x' + cam.max_height;
   } else {
     label.textContent = '';
+  }
+}
+
+// === Edge camera controls ===
+function configBool(value) {
+  return value === true || value === 1 || ['1', 'true', 'yes', 'on'].includes(String(value).trim().toLowerCase());
+}
+
+function getCameraSettings() {
+  const cameraId = q('camera_id').value || q('camera_id').dataset.saved || '0';
+  const settings = {
+    camera_id: Number(cameraId),
+    cam_resolution: q('cam_resolution').value,
+    cam_auto_exposure: q('cam_auto_exposure').checked,
+  };
+  for (const field of CAMERA_NUMBER_FIELDS) {
+    const value = q(field).valueAsNumber;
+    settings[field] = Number.isInteger(value) ? value : -1;
+  }
+  return settings;
+}
+
+function cameraControlStatus(message, error = false) {
+  const status = q('camera-controls-status');
+  status.textContent = message;
+  status.dataset.error = String(error);
+}
+
+function normalizeCameraControls(data) {
+  const controls = {};
+  const names = { exposure_time_absolute: 'exposure_absolute', exposure_auto: 'auto_exposure' };
+  for (const group of [data.controls, data.applied]) {
+    const entries = Array.isArray(group) ? group.map(control => [control.name, control]) : Object.entries(group || {});
+    for (const [name, control] of entries) {
+      const key = name.replace(/^cam_/, '');
+      const publicName = names[key] || key;
+      const values = typeof control === 'object' && control !== null ? control : { value: control };
+      controls[publicName] = { ...controls[publicName], ...values };
+    }
+  }
+  return controls;
+}
+
+function cameraControlRange(field) {
+  const control = discoveredCameraControls?.[field.slice(4)];
+  const min = control?.minimum ?? control?.min;
+  const max = control?.maximum ?? control?.max;
+  const step = control?.step;
+  if (Number.isFinite(min) && Number.isFinite(max) && min <= max) {
+    return { min, max, step: Number.isFinite(step) && step > 0 ? step : 1 };
+  }
+  return SLIDER_RANGES[field];
+}
+
+function refreshCameraControlFields() {
+  const supportKnown = discoveredCameraControls !== null;
+  for (const field of CAMERA_NUMBER_FIELDS) {
+    const control = discoveredCameraControls?.[field.slice(4)];
+    const slider = q(field + '_slider');
+    const { min, max, step } = cameraControlRange(field);
+    slider.min = min;
+    slider.max = max;
+    slider.step = step;
+    const requested = q(field).valueAsNumber;
+    const leave = !Number.isFinite(requested) || requested === -1;
+    // The -1 config sentinel stays separate from the driver's real range and step.
+    slider.value = leave ? (control?.value ?? control?.default ?? min) : requested;
+    slider.setAttribute('aria-valuetext', leave ? 'Leave unchanged' : String(requested));
+    q(field + '_val').textContent = leave ? 'Leave' : requested;
+    const manualOnly = field === 'cam_exposure_absolute' && q('cam_auto_exposure').checked;
+    const unsupported = supportKnown && !control;
+    slider.disabled = cameraApplying || unsupported || manualOnly;
+    q(field + '_leave').disabled = cameraApplying || leave;
+    q(field + '_actual').textContent = unsupported ? 'Actual: not supported' :
+      'Actual: ' + (control?.value ?? '—') + (control?.active === false ? ' (inactive)' : '');
+    if (manualOnly && !unsupported) q(field + '_actual').textContent += ' · Turn auto off to adjust';
+  }
+  const auto = discoveredCameraControls?.auto_exposure;
+  const modes = { 0: 'On (auto)', 1: 'Off (manual)', 2: 'On (shutter priority)', 3: 'On (aperture priority)' };
+  const value = typeof auto?.value === 'boolean' ? (auto.value ? 'On' : 'Off') :
+    (auto?.menu?.[auto?.value] ?? modes[auto?.value] ?? auto?.value ?? '—');
+  q('cam_auto_exposure').disabled = cameraApplying || (supportKnown && !auto && !discoveredCameraControls.exposure_absolute);
+  q('cam_auto_exposure_actual').textContent = 'Actual: ' + (!auto && supportKnown ? 'not supported' : value);
+  q('btn-camera-apply').disabled = cameraApplying || !q('camera_id').value;
+  q('btn-camera-reset').disabled = cameraApplying;
+  q('btn-camera-refresh').disabled = cameraApplying;
+}
+
+function leaveCameraControl(field) {
+  q(field).value = -1;
+  refreshCameraControlFields();
+}
+
+async function refreshCameraControls(prefix = '', appliedControls = null) {
+  const selected = q('camera_id').value;
+  const request = ++cameraControlRequest;
+  discoveredCameraControls = appliedControls;
+  refreshCameraControlFields();
+  if (!selected) {
+    cameraControlStatus('Select an edge camera to read its controls.');
+    return;
+  }
+  cameraControlStatus(prefix + `Reading Video ${selected} controls…`);
+  try {
+    const data = await api('GET', '/api/camera/controls?camera_id=' + encodeURIComponent(selected));
+    if (request !== cameraControlRequest) return;
+    if (data.camera_id != null && String(data.camera_id) !== selected) {
+      cameraControlStatus(prefix + `Apply to switch to Video ${selected} and read its controls.`);
+      return;
+    }
+    discoveredCameraControls = normalizeCameraControls(data);
+    refreshCameraControlFields();
+    const count = [...CAMERA_NUMBER_FIELDS, 'cam_auto_exposure']
+      .filter(field => discoveredCameraControls[field.slice(4)]).length;
+    cameraControlStatus(prefix + `Video ${selected}: ${count ? 'driver values read' : 'no supported controls reported'}.`);
+  } catch (e) {
+    if (request !== cameraControlRequest) return;
+    cameraControlStatus(prefix + (e.status === 404 || e.status === 405 ? 'Driver readback unavailable on this server.' : e.message), true);
+  }
+}
+
+async function applyCameraControls() {
+  if (cameraApplying || !q('camera_id').value) return;
+  const settings = getCameraSettings();
+  for (const field of CAMERA_NUMBER_FIELDS) {
+    const control = discoveredCameraControls?.[field.slice(4)];
+    const value = settings[field];
+    if (!control || value === -1 || (field === 'cam_exposure_absolute' && settings.cam_auto_exposure)) continue;
+    const { min, max, step } = cameraControlRange(field);
+    if (value < min || value > max || (value - min) % step !== 0) {
+      const label = q(field + '_slider').labels[0].textContent;
+      cameraControlStatus(`${label}: choose a value from ${min} to ${max} (step ${step}), or leave unchanged.`, true);
+      return;
+    }
+  }
+  ++cameraControlRequest;
+  cameraApplying = true;
+  q('camera_id').disabled = true;
+  q('cam_resolution').disabled = true;
+  refreshCameraControlFields();
+  cameraControlStatus(`Applying settings to Video ${settings.camera_id}…`);
+  try {
+    let result;
+    let fallback = false;
+    try {
+      result = await api('POST', '/api/camera/reconfigure', settings);
+    } catch (e) {
+      if (e.status !== 404 && e.status !== 405) throw e;
+      result = await api('POST', '/api/config', settings);
+      fallback = true;
+    }
+    const savedSettings = Object.fromEntries(Object.entries(settings).map(([key, value]) => [key, result.config?.[key] ?? value]));
+    lastSavedConfig = { ...lastSavedConfig, ...savedSettings };
+    q('camera_id').dataset.saved = String(settings.camera_id);
+    const camera = result.camera;
+    const reportedControls = camera?.controls && Object.keys(camera.controls).length ? normalizeCameraControls(camera) : null;
+    if (result.ok === false) {
+      discoveredCameraControls = reportedControls;
+      cameraControlStatus('Settings saved, but not confirmed: ' + (camera?.error || `camera ${camera?.state || 'not running'}`), true);
+      return;
+    }
+    if (streamActive && cameraMode === 'edge' && !fallback) startEdgeStream(true);
+    const resolution = camera?.width > 0 && camera?.height > 0 ? ` (${camera.width} × ${camera.height})` : '';
+    const prefix = fallback ? 'Saved; live apply not confirmed. ' : `Camera running${resolution}. `;
+    await refreshCameraControls(prefix, reportedControls);
+    if (camera?.error) cameraControlStatus(prefix + 'Settings not confirmed: ' + camera.error, true);
+  } catch (e) {
+    cameraControlStatus('Could not apply camera settings: ' + e.message, true);
+  } finally {
+    cameraApplying = false;
+    q('camera_id').disabled = false;
+    q('cam_resolution').disabled = false;
+    refreshCameraControlFields();
   }
 }
 
@@ -1593,7 +1815,7 @@ function stopStream() {
   q('feed-body').style.aspectRatio = '';
 }
 
-function startEdgeStream() {
+function startEdgeStream(reconnect = false) {
   const camId = q('camera_id').value;
   const res = q('cam_resolution').value.split('x').map(Number);
   const w = res[0] || 0;
@@ -1606,7 +1828,7 @@ function startEdgeStream() {
   q('feed-placeholder').style.display = 'none';
   q('feed-video').style.display = 'none';
   img.style.display = 'block';
-  img.src = url;
+  img.src = reconnect ? url + '&t=' + Date.now() : url;
   img.onload = () => {
     if (img.naturalWidth && img.naturalHeight) {
       q('feed-body').style.aspectRatio = img.naturalWidth + '/' + img.naturalHeight;
@@ -2055,13 +2277,16 @@ function getFormValues() {
     'circle_adaptive_thresh', 'circle_canny_low', 'circle_canny_high', 'circle_dilate', 'circle_clahe_clip',
     'cam_brightness', 'cam_contrast', 'cam_gain', 'cam_exposure_absolute'];
   const vals = {};
-  fields.forEach(k => { const el = q(k); if (el) vals[k] = el.value; });
-  // Checkbox fields
-  vals['use_clahe'] = q('use_clahe')?.checked ? '1' : '0';
-  vals['circle_adaptive_thresh'] = q('circle_adaptive_thresh')?.checked ? '1' : '0';
-  vals['cam_auto_exposure'] = q('cam_auto_exposure')?.checked ? true : false;
-  vals['use_roi'] = q('use_roi')?.checked ? '1' : '0';
-  return vals;
+  for (const key of fields) {
+    const el = q(key);
+    if (!el) continue;
+    if (el.type === 'checkbox') vals[key] = el.checked;
+    else if (Object.hasOwn(SLIDER_RANGES, key)) {
+      if (Number.isFinite(el.valueAsNumber)) vals[key] = el.valueAsNumber;
+    } else vals[key] = el.value;
+  }
+  vals.use_roi = q('use_roi').checked;
+  return { ...vals, ...getCameraSettings() };
 }
 
 async function loadConfig() {
@@ -2071,7 +2296,7 @@ async function loadConfig() {
       const el = q(k);
       if (!el) continue;
       if (el.type === 'checkbox') {
-        el.checked = c[k] === true || c[k] === 1 || c[k] === '1';
+        el.checked = configBool(c[k]);
       } else {
         el.value = c[k];
       }
@@ -2107,6 +2332,10 @@ async function loadConfig() {
     refreshSliders();
     loadPresets();
     lastSavedConfig = JSON.parse(JSON.stringify(c));
+    if (camSel?.value) {
+      updateNativeResLabel(cameraList);
+      refreshCameraControls();
+    }
     toast('[OK] Config loaded');
   } catch(e) { toast('[FAIL] ' + e.message, 'error'); }
 }
@@ -2406,11 +2635,13 @@ async function applyCalibration() {
 }
 
 async function saveConfig() {
+  if (cameraApplying) return;
   const body = getFormValues();
   try {
-    await api('POST', '/api/config', body);
+    const result = await api('POST', '/api/config', body);
     refreshSliders();
-    lastSavedConfig = JSON.parse(JSON.stringify(body));
+    lastSavedConfig = result.config || body;
+    refreshCameraControls();
     toast('[OK] Config written');
   } catch(e) { toast('[FAIL] ' + e.message, 'error'); }
 }
@@ -2455,6 +2686,10 @@ function onSliderInput(slider, fieldId) {
   const val = slider.value;
   const hidden = q(fieldId);
   if (hidden && hidden !== slider) hidden.value = val;
+  if (CAMERA_NUMBER_FIELDS.includes(fieldId)) {
+    refreshCameraControlFields();
+    return;
+  }
   const valSpan = q(fieldId + '_val');
   if (valSpan) valSpan.textContent = val;
   debouncedUpdateStreamConfig();
@@ -2472,6 +2707,7 @@ function refreshSliders() {
   const keys = Object.keys(SLIDER_RANGES);
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
+    if (CAMERA_NUMBER_FIELDS.includes(key)) continue;
     const valSpan = q(key + '_val');
     const slider = q(key + '_slider');
     const hidden = q(key);
@@ -2483,6 +2719,7 @@ function refreshSliders() {
       if (src) valSpan.textContent = src.value;
     }
   }
+  refreshCameraControlFields();
 }
 
 // === Card Reset ===
@@ -2505,7 +2742,7 @@ function resetCard(cardKey) {
     const el = q(id);
     if (!el) return;
     if (el.type === 'checkbox') {
-      el.checked = lastSavedConfig[id] === true || lastSavedConfig[id] === 1 || lastSavedConfig[id] === '1';
+      el.checked = configBool(lastSavedConfig[id]);
     } else {
       el.value = lastSavedConfig[id];
     }
@@ -2648,6 +2885,11 @@ async function importPresets(file) {
 window.addEventListener('resize', () => { if (streamActive) updateCanvasSize(); });
 
 q('point').addEventListener('change', fillPointValues);
+q('camera_id').addEventListener('change', () => {
+  updateNativeResLabel(cameraList);
+  refreshCameraControls();
+});
+q('cam_auto_exposure').addEventListener('change', refreshCameraControlFields);
 q('presetSelect').addEventListener('change', onPresetSelect);
 q('presetImportInput').addEventListener('change', function(e) { importPresets(e.target.files[0]); e.target.value = ''; });
 q('feed-canvas').addEventListener('click', onCalCanvasClick);

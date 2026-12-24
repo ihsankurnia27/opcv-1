@@ -5,3 +5,4 @@ __pycache__/
 config.json
 !edge/config.json.example
 README.local.md
+/edge/runtime/

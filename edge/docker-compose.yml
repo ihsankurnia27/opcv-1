@@ -1,6 +1,7 @@
 services:
 
   api:
+    image: ${UVLS_EDGE_IMAGE:-uvls-edge:camera-controls}
     build:
       context: .
       dockerfile: Dockerfile.edge
@@ -11,20 +12,37 @@ services:
     environment:
       SERVER_API_URL: ${SERVER_API_URL:-http://uvls-app/api/receive_reading.php}
       EDGE_API_KEY: ${EDGE_API_KEY:-changeme}
-      CONFIG_PATH: /app/config.json
+      CONFIG_PATH: /app/runtime/config.json
     volumes:
-      - ./app:/app/app
-      - ./gauge_reader:/app/gauge_reader
-      - ./config.json:/app/config.json
+      - ./app:/app/app:ro
+      - ./gauge_reader:/app/gauge_reader:ro
+      - ./runtime:/app/runtime
       - ./version.txt:/app/version.txt:ro
-      - /var/run/docker.sock:/var/run/docker.sock:rw
-      - /root/opcv-1:/repo
-      - /usr/bin/docker:/usr/local/bin/docker:ro
-      - /usr/libexec/docker/cli-plugins/docker-compose:/usr/local/lib/docker/cli-plugins/docker-compose:ro
     devices:
-      - /dev/video0:/dev/video0
       - /dev/video1:/dev/video1
       - /dev/video2:/dev/video2
+      - /dev/media1:/dev/media1
+    networks:
+      uvls-net:
+        aliases: [edge-gauge]
+
+  pusher:
+    profiles: ["push"]
+    image: ${UVLS_EDGE_IMAGE:-uvls-edge:camera-controls}
+    container_name: uvls-edge-pusher
+    restart: unless-stopped
+    command: ["python", "push_readings.py", "--config", "/app/runtime/config.json"]
+    environment:
+      SERVER_API_URL: ${SERVER_API_URL:-http://uvls-app/api/receive_reading.php}
+      EDGE_API_KEY: ${EDGE_API_KEY:-changeme}
+      FRAME_API_URL: https://edge-gauge:8765/api/frame.jpg
+      FRAME_API_CA_FILE: /app/cert.pem
+    volumes:
+      - ./gauge_reader:/app/gauge_reader:ro
+      - ./runtime:/app/runtime:ro
+      - ./push_readings.py:/app/push_readings.py:ro
+    depends_on:
+      - api
     networks:
       - uvls-net
 
