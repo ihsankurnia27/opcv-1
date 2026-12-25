@@ -11,6 +11,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from test_detector import make_default_config
 
 
+def _nonflat_frame():
+    # These tests stub the vision stages, but still exercise the input guard.
+    return np.broadcast_to(np.arange(320, dtype=np.uint16)[None, :, None] // 2,
+                           (240, 320, 3)).astype(np.uint8)
+
+
 def _stub_detector(monkeypatch, overrides=None):
     from gauge_reader import detector as detector_module
 
@@ -55,7 +61,7 @@ def test_use_clahe_boolean_is_forwarded_to_preprocess(monkeypatch):
 
     for enabled in (True, False):
         detector = detector_module.GaugeDetector(make_default_config({"use_clahe": enabled}))
-        result = detector.detect(np.zeros((240, 320, 3), dtype=np.uint8))
+        result = detector.detect(_nonflat_frame())
         assert result["error"] is None
         assert calls[-1]["clahe"] is enabled
 
@@ -69,7 +75,7 @@ def test_radial_and_auto_methods_select_distinct_needle_paths(monkeypatch):
     radial_needle = Mock(return_value=(90.0, 0.5))
     monkeypatch.setattr(module, "find_needle_angle", auto_needle)
     monkeypatch.setattr(module, "_robust_radial_angle", radial_needle)
-    image = np.zeros((240, 320, 3), dtype=np.uint8)
+    image = _nonflat_frame()
 
     auto_result = detector.detect(image, {"detect_method": "auto"})
     radial_result = detector.detect(image, {"detect_method": "radial"})
@@ -84,7 +90,7 @@ def test_radial_and_auto_methods_select_distinct_needle_paths(monkeypatch):
 
 def test_use_roi_string_boolean_controls_crop(monkeypatch):
     detector, _ = _stub_detector(monkeypatch)
-    image = np.zeros((240, 320, 3), dtype=np.uint8)
+    image = _nonflat_frame()
 
     disabled = detector.detect(image, {"use_roi": "false"})
     enabled = detector.detect(image, {"use_roi": "true"})
@@ -101,7 +107,7 @@ def test_confidence_combines_strategy_scores_and_threshold_boundary(monkeypatch)
         "angle": 90.0, "radial_confidence": 0.8,
         "line_confidence": 0.6, "strategy_consensus": 0.7,
     })
-    image = np.zeros((240, 320, 3), dtype=np.uint8)
+    image = _nonflat_frame()
 
     accepted = detector.detect(image, {"min_confidence": 0.7})
     rejected = detector.detect(image, {"min_confidence": 0.701})

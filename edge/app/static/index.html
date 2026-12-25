@@ -781,6 +781,88 @@ input[type="range"]:focus::-moz-range-thumb {
   flex-wrap: wrap;
 }
 .preset-actions .btn { flex: 1; }
+
+/* Compact, information-dense responsive layout */
+body { line-height: 1.35; }
+.app-header { height: 48px; padding: 0 12px; }
+.brand { gap: 8px; }
+.brand-icon { width: 28px; height: 28px; font-size: 14px; }
+.brand-name { font-size: 1.05rem; }
+.header-right { gap: 8px; }
+.status-badge { padding: 3px 8px; }
+.toolbar { padding: 5px 10px; gap: 6px; }
+.btn { height: 34px; padding: 0 14px; }
+.btn-sm { height: 29px; padding: 0 11px; }
+.btn-xs { height: 26px; padding: 0 9px; }
+.main-grid {
+  padding: 8px;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
+  grid-template-areas: "feed config" "workflow workflow";
+  max-width: 1920px;
+}
+.feed-col { grid-area: feed; min-width: 0; }
+.config-col { grid-area: config; min-width: 0; }
+.workflow-col { grid-area: workflow; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.workflow-col .card + .card { margin-top: 0; }
+@media (min-width: 961px) {
+  .config-col { position: sticky; top: 98px; height: calc(100vh - 106px); overflow-y: auto; padding-right: 2px; }
+  .workflow-col { position: static; height: auto; overflow: visible; }
+}
+@media (max-width: 960px) {
+  .main-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "feed" "config" "workflow"; }
+  .config-col, .workflow-col { position: static; height: auto; overflow: visible; }
+}
+.card { border-radius: 8px; padding: 10px; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+.card + .card { margin-top: 6px; }
+.card-title { margin-bottom: 8px; }
+.field-row { gap: 7px; margin-bottom: 6px; }
+.field-group label { margin-bottom: 2px; }
+input, select { padding: 6px 8px; font-size: .8125rem; }
+input:focus, select:focus { padding: 5px 7px; }
+.feed-card { border-radius: 8px; }
+.feed-header { gap: 5px; padding: 5px 7px; flex-wrap: wrap; }
+.feed-ctrl { gap: 4px; }
+.feed-body { min-height: 260px; max-height: calc(100vh - 150px); }
+.feed-hud { top: 7px; left: 7px; padding: 6px 9px; border-radius: 8px; }
+.hud-row { gap: 9px; line-height: 1.5; }
+.result-card { margin-top: 6px; }
+.result-actions { margin-top: 8px; padding-top: 8px; }
+.preset-actions { gap: 4px; }
+.compact-section { padding: 0; overflow: clip; position: relative; }
+.compact-section > summary { list-style: none; cursor: pointer; min-height: 36px; padding: 5px 10px; display: flex; align-items: center; gap: 7px; padding-right: 62px; color: var(--md-primary); font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.section-category { margin-left: auto; color: var(--md-on-surface-variant); font-size: .65rem; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.compact-section > summary .section-reset { position: absolute; top: 5px; right: 7px; }
+.compact-section > summary::-webkit-details-marker { display: none; }
+.compact-section > summary::before { content: '›'; font-size: 1.15rem; line-height: 1; transform: rotate(0deg); transition: transform .12s; }
+.compact-section[open] > summary::before { transform: rotate(90deg); }
+.compact-section > summary .section-reset { margin-left: auto; }
+.compact-section > .section-body { padding: 0 10px 9px; }
+.workflow-col .compact-section { padding: 0; }
+.workflow-col .compact-section > .section-body { padding-top: 0; }
+@media (max-width: 640px) {
+  .app-header { height: 44px; padding: 0 8px; }
+  .toolbar { padding: 4px 7px; }
+  .main-grid { padding: 6px; gap: 6px; }
+  .workflow-col { grid-template-columns: 1fr; }
+  .feed-body { min-height: 210px; max-height: 58vh; }
+  .feed-header { align-items: center; }
+  .feed-ctrl { margin-left: auto; }
+  .feed-ctrl .btn { padding: 0 8px; }
+  .feed-ctrl .btn:nth-child(2) { display: none; }
+  .feed-tabs { max-width: 100%; }
+  .feed-tab { padding: 5px 9px; font-size: .75rem; }
+  .feed-ctrl select { max-width: 92px; }
+  .field-row, .field-row.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .field-row.single { grid-template-columns: 1fr; }
+  .card { padding: 8px; }
+  .compact-section > .section-body { padding: 0 8px 8px; }
+}
+@media (max-width: 380px) {
+  .field-row, .field-row.three { grid-template-columns: 1fr; }
+  .header-right .version-tag { display: none; }
+  .feed-ctrl select:nth-of-type(n+2) { display: none; }
+}
 </style>
 </head>
 <body>
@@ -2898,7 +2980,60 @@ async function importPresets(file) {
   } catch(e) { toast('[FAIL] Import presets: ' + e.message, 'error'); }
 }
 
+// Turn configuration cards into compact, accessible category accordions.
+function initCompactSections() {
+  const openByDefault = new Set(['Connection', 'Camera', 'Calibration', 'Presets']);
+  document.querySelectorAll('.config-col > .card, .workflow-col > .card').forEach(card => {
+    const title = card.querySelector(':scope > .card-title');
+    if (!title) return;
+    const section = document.createElement('details');
+    section.className = 'card compact-section';
+    const reset = title.querySelector('button');
+    const headingNode = title.querySelector('span');
+    const heading = (headingNode ? headingNode.textContent : title.textContent.replace(reset?.textContent || '', '')).trim().replace(/\s+/g, ' ');
+    const categories = {
+      'Connection': 'Upload target',
+      'Camera': 'Camera setup',
+      'Camera Controls (V4L2)': 'Image quality',
+      'Calibration': 'Scale mapping',
+      'Circle Tuning': 'Gauge detection',
+      'Detection': 'Needle detection',
+      'Presets': 'Profiles',
+      'Smoothing v2': 'Center tracking',
+      'Smoothing': 'Reading stability',
+      'Schedule': 'Upload timing',
+      'Detection Pipeline': 'How it works',
+      'Tuning Guide': 'Quick help'
+    };
+    section.open = openByDefault.has(heading);
+    const summary = document.createElement('summary');
+    const label = document.createElement('span');
+    label.textContent = heading;
+    summary.append(label);
+    const category = document.createElement('span');
+    category.className = 'section-category';
+    category.textContent = categories[heading] || '';
+    summary.append(category);
+    if (reset) {
+      reset.classList.add('section-reset');
+      reset.addEventListener('click', event => event.stopPropagation());
+      summary.append(reset);
+    }
+    summary.setAttribute('aria-label', `${heading}: ${categories[heading] || 'settings'}`);
+    const body = document.createElement('div');
+    body.className = 'section-body';
+    while (card.firstChild) {
+      const child = card.firstChild;
+      if (child === title) { card.removeChild(child); continue; }
+      body.appendChild(child);
+    }
+    section.append(summary, body);
+    card.replaceWith(section);
+  });
+}
+
 // === Init ===
+initCompactSections();
 window.addEventListener('resize', () => { if (streamActive) updateCanvasSize(); });
 
 q('point').addEventListener('change', fillPointValues);

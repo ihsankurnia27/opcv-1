@@ -73,3 +73,24 @@ def test_needle_line_angle_returns_line():
     if result is not None:
         angle, conf = result
         assert abs(angle - 60) < 20
+
+
+def test_line_angle_orients_reversed_hough_endpoints_before_calibration(monkeypatch):
+    gray = np.zeros((120, 160), dtype=np.uint8)
+    lines = np.array([[[106, 46, 86, 49]]], dtype=np.int32)
+    monkeypatch.setattr(cv2, "HoughLinesP", lambda *args, **kwargs: lines)
+
+    angle, _ = _needle_line_angle(gray, 80, 50, 40, 0.1, 0.8, 330, 35)
+
+    assert 350 < angle < 355
+
+
+def test_line_angles_cluster_across_zero_without_flipping(monkeypatch):
+    gray = np.zeros((120, 160), dtype=np.uint8)
+    lines = np.array([[[85, 50, 110, 49]], [[110, 51, 85, 50]]], dtype=np.int32)
+    monkeypatch.setattr(cv2, "HoughLinesP", lambda *args, **kwargs: lines)
+
+    angle, confidence = _needle_line_angle(gray, 80, 50, 40, 0.1, 0.8)
+
+    assert min(angle, 360 - angle) < 2
+    assert confidence > 0.5

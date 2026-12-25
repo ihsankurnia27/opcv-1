@@ -51,6 +51,15 @@ def test_finalize_error_result_is_safe():
     }
 
 
+def test_detector_rejects_near_flat_input_before_detection():
+    frame = np.full((120, 160, 3), 82, dtype=np.uint8)
+    frame[::8, ::8] = 87  # Sparse artifacts observed in the gray webcam frame.
+
+    for method in ("radial", "auto", "line"):
+        result = GaugeDetector({"detect_method": method}).detect(frame)
+        assert result == {"error": "frame has insufficient visual detail"}
+
+
 def test_detector_parses_string_booleans():
     detector = GaugeDetector({"use_clahe": "false", "use_roi": "TRUE",
                               "circle_adaptive_thresh": "0"})

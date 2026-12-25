@@ -46,10 +46,11 @@ def _needle_line_angle(gray, cx, cy, radius, inner_ratio, outer_ratio,
         if length < radius * inner_ratio * 0.3:
             continue
 
-        # Angle of line (OpenCV coords: 0=right, 90=down)
-        angle = np.rad2deg(np.arctan2(dy, dx))
-        if angle < 0:
-            angle += 360
+        # Hough endpoints are unordered. Point the segment away from the hub
+        # before checking the calibrated sweep (0=right, 90=down).
+        if dx * (x1 + x2 - 2 * cx) + dy * (y1 + y2 - 2 * cy) < 0:
+            dx, dy = -dx, -dy
+        angle = float(np.rad2deg(np.arctan2(dy, dx)) % 360)
 
         # Angle range filter
         if min_angle is not None and max_angle is not None:
@@ -66,7 +67,11 @@ def _needle_line_angle(gray, cx, cy, radius, inner_ratio, outer_ratio,
     if not angles:
         return None
 
-    median_angle = float(np.median(angles))
+    # Unwrap around the strongest cluster so 359° and 1° average near 0°.
+    anchor = max(angles, key=lambda a: sum(_angle_diff(a, b) < 10 for b in angles))
+    nearby = [(b - anchor + 180) % 360 - 180 for b in angles
+              if _angle_diff(anchor, b) < 10]
+    median_angle = float((anchor + np.median(nearby)) % 360)
     # Confidence: more agreeing lines = higher confidence
     inliers = sum(1 for a in angles if abs(_angle_diff(a, median_angle)) < 10)
     confidence = min(1.0, inliers / max(1, len(angles)) * (len(angles) / 3.0))

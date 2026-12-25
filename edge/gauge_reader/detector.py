@@ -231,6 +231,11 @@ class GaugeDetector:
             return {"error": "no frame provided"}
         if frame.size == 0:
             return {"error": "empty frame"}
+        # Check raw contrast before CLAHE can amplify sensor or JPEG noise.
+        gray_input = (cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+                      if frame.ndim == 3 else frame)
+        if float(np.std(gray_input)) < 1.0:
+            return {"error": "frame has insufficient visual detail"}
         method = str(cfg.get("detect_method", "auto")).lower()
         use_clahe = _parse_bool(cfg.get("use_clahe", True), True)
 
