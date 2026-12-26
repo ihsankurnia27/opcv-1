@@ -123,17 +123,17 @@ if ($result_data && !isset($result_data['error'])) {
 }
 
 // === 6. INSERT KE DATABASE DENGAN SHIFT DETECTION ===
-// Shift detection based on current hour:
-//   shift_satu: 06:00 - 13:59
-//   shift_dua:  14:00 - 21:59
-//   shift_tiga: 22:00 - 05:59
-$current_hour = (int)date('H');
-if ($current_hour >= 6 && $current_hour < 14) {
+// Shift detection based on Asia/Jakarta local time:
+//   shift_satu: 07:00 - 14:59
+//   shift_dua:  15:00 - 22:59
+//   shift_tiga: 23:00 - 06:59
+$current_time = (int)date('Hi');
+if ($current_time >= 700 && $current_time < 1500) {
     $kolom_shift = 'shift_satu';
     $kolom_remark = 'remarks_satu';
     $kolom_time = 't_satu';
     $shift_label = 1;
-} elseif ($current_hour >= 14 && $current_hour < 22) {
+} elseif ($current_time >= 1500 && $current_time < 2300) {
     $kolom_shift = 'shift_dua';
     $kolom_remark = 'remarks_dua';
     $kolom_time = 't_dua';

@@ -66,14 +66,14 @@ if (!empty($input['annotated_image'])) {
     }
 }
 
-// === SHIFT DETECTION (same logic as proses_testing.php) ===
-$current_hour = (int) date('H');
-if ($current_hour >= 6 && $current_hour < 14) {
+// Shift boundaries follow the logsheet schedule in Asia/Jakarta.
+$current_time = (int) date('Hi');
+if ($current_time >= 700 && $current_time < 1500) {
     $kolom_shift = 'shift_satu';
     $kolom_remark = 'remarks_satu';
     $kolom_time = 't_satu';
     $shift_label = 1;
-} elseif ($current_hour >= 14 && $current_hour < 22) {
+} elseif ($current_time >= 1500 && $current_time < 2300) {
     $kolom_shift = 'shift_dua';
     $kolom_remark = 'remarks_dua';
     $kolom_time = 't_dua';

@@ -10,7 +10,7 @@ services:
     ports:
       - "8765:8765"
     environment:
-      SERVER_API_URL: ${SERVER_API_URL:-http://uvls-app/api/receive_reading.php}
+      SERVER_API_URL: http://192.168.127.243:8082/api/receive_reading.php
       EDGE_API_KEY: ${EDGE_API_KEY:-changeme}
       CONFIG_PATH: /app/runtime/config.json
     volumes:
@@ -33,7 +33,7 @@ services:
     restart: unless-stopped
     command: ["python", "push_readings.py", "--config", "/app/runtime/config.json"]
     environment:
-      SERVER_API_URL: ${SERVER_API_URL:-http://uvls-app/api/receive_reading.php}
+      SERVER_API_URL: http://192.168.127.243:8082/api/receive_reading.php
       EDGE_API_KEY: ${EDGE_API_KEY:-changeme}
       FRAME_API_URL: https://edge-gauge:8765/api/frame.jpg
       FRAME_API_CA_FILE: /app/cert.pem

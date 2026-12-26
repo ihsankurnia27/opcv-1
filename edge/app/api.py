@@ -78,7 +78,7 @@ def load_config():
         "threshold_block": 0,
         "threshold_c": 5,
         "interval_seconds": 3600,
-        "server_api_url": "http://uvls-app/api/receive_reading.php",
+        "server_api_url": "http://192.168.127.243:8082/api/receive_reading.php",
         "api_key": "changeme",
     }
     if os.path.exists(CONFIG_PATH):

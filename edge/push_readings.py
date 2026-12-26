@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gauge_reader.detector import GaugeDetector
 from gauge_reader.value_filter import ValueFilter
 
-MIN_INTERVAL_SECONDS = 300  # five minutes; protects the camera/server
+MIN_INTERVAL_SECONDS = 30  # Keep scheduled reads configurable down to 30 seconds.
 
 
 def load_config(path="config.json"):
@@ -181,7 +181,7 @@ def main():
         requested_interval = 3600
         interval = 3600
     if interval != requested_interval:
-        print(f"Interval below 5 minutes; using {MIN_INTERVAL_SECONDS} seconds")
+        print(f"Interval below {MIN_INTERVAL_SECONDS} seconds; using {MIN_INTERVAL_SECONDS} seconds")
 
     print(f"Edge pusher started")
     print(f"  Point:      {config['point']}")
