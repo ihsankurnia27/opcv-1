@@ -1,0 +1,16 @@
+# UVLS MySQL 8.4 configuration (native Windows bundle).
+# Generated from windows/templates/my.ini.template by install.ps1.
+
+[mysqld]
+basedir={{BUNDLE_ROOT}}/mysql
+datadir={{BUNDLE_ROOT}}/runtime/mysql-data
+port=3310
+bind-address=127.0.0.1
+mysqlx=0
+lower_case_table_names=1
+character-set-server=utf8mb4
+collation-server=utf8mb4_general_ci
+default-time-zone='+07:00'
+log-error={{BUNDLE_ROOT}}/runtime/logs/mysql-error.log
+pid-file={{BUNDLE_ROOT}}/runtime/pids/mysql.pid
+skip-log-bin

@@ -28,6 +28,9 @@ EXCLUDED_FIELDS = {
     # <input type="text"> / secret
     "server_api_url",
     "api_key",
+    "unit",
+    # <input type="checkbox"> added for scheduled reading control
+    "automatic_reading",
 }
 
 # Params that must have odd min, odd max, and step=2

@@ -12,19 +12,19 @@ header("Expires: 0");
 $sql = "
     SELECT point, shift_satu AS nilai, unit, remarks_satu AS remarks, t_satu AS waktu
     FROM sheetsatu
-    WHERE t_satu IS NOT NULL AND shift_satu IS NOT NULL AND shift_satu <> 0
+    WHERE t_satu IS NOT NULL AND shift_satu IS NOT NULL
     
     UNION ALL
     
     SELECT point, shift_dua AS nilai, unit, remarks_dua AS remarks, t_dua AS waktu
     FROM sheetsatu
-    WHERE t_dua IS NOT NULL AND shift_dua IS NOT NULL AND shift_dua <> 0
+    WHERE t_dua IS NOT NULL AND shift_dua IS NOT NULL
     
     UNION ALL
     
     SELECT point, shift_tiga AS nilai, unit, remarks_tiga AS remarks, t_tiga AS waktu
     FROM sheetsatu
-    WHERE t_tiga IS NOT NULL AND shift_tiga IS NOT NULL AND shift_tiga <> 0
+    WHERE t_tiga IS NOT NULL AND shift_tiga IS NOT NULL
     
     ORDER BY waktu DESC
     LIMIT 10

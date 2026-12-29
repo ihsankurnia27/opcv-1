@@ -6,3 +6,5 @@ config.json
 !edge/config.json.example
 README.local.md
 /edge/runtime/
+/dist/
+windows/.cache/

@@ -1,0 +1,73 @@
+# UVLS Apache 2.4 configuration (native Windows bundle).
+# Generated from windows/templates/httpd.conf.template by install.ps1.
+
+ServerRoot "{{BUNDLE_ROOT}}/apache"
+Listen 0.0.0.0:8082
+ServerName localhost:8082
+
+LoadModule authz_core_module modules/mod_authz_core.so
+LoadModule authz_host_module modules/mod_authz_host.so
+LoadModule mime_module modules/mod_mime.so
+LoadModule dir_module modules/mod_dir.so
+LoadModule log_config_module modules/mod_log_config.so
+LoadModule env_module modules/mod_env.so
+LoadModule setenvif_module modules/mod_setenvif.so
+LoadModule rewrite_module modules/mod_rewrite.so
+
+# Preload PHP's own DLLs in dependency order before loading the PHP module.
+# Apache's DLL search directory is apache/bin, so PHP extensions (php_curl,
+# php_openssl) must find their dependencies preloaded from php/.
+# php_curl statically links libcurl, so no separate libcurl preload is needed.
+LoadFile "{{BUNDLE_ROOT}}/php/libcrypto-3-x64.dll"
+LoadFile "{{BUNDLE_ROOT}}/php/libssl-3-x64.dll"
+LoadFile "{{BUNDLE_ROOT}}/php/brotlicommon.dll"
+LoadFile "{{BUNDLE_ROOT}}/php/brotlidec.dll"
+LoadFile "{{BUNDLE_ROOT}}/php/nghttp2.dll"
+LoadFile "{{BUNDLE_ROOT}}/php/libssh2.dll"
+LoadFile "{{BUNDLE_ROOT}}/php/php8ts.dll"
+
+LoadModule php_module "{{BUNDLE_ROOT}}/php/php8apache2_4.dll"
+PHPIniDir "{{BUNDLE_ROOT}}/php"
+AddType application/x-httpd-php .php
+
+Timeout 120
+
+DocumentRoot "{{BUNDLE_ROOT}}/app"
+DirectoryIndex index.php index.html
+
+<Directory />
+    AllowOverride None
+    Require all denied
+</Directory>
+
+<Directory "{{BUNDLE_ROOT}}/app">
+    Options -Indexes
+    AllowOverride None
+    Require all granted
+</Directory>
+
+<Directory "{{BUNDLE_ROOT}}/app/gauge_configs">
+    Require all denied
+</Directory>
+
+# Deny dotfiles and sensitive/backup/config file types.
+<FilesMatch "(?i)^\.">
+    Require all denied
+</FilesMatch>
+<FilesMatch "(?i)(\.(sql|md|log|ini|env|zip|ps1|json)$|\.bak)">
+    Require all denied
+</FilesMatch>
+<FilesMatch "(?i)^phpinfo\.php$">
+    Require all denied
+</FilesMatch>
+
+TypesConfig "{{BUNDLE_ROOT}}/apache/conf/mime.types"
+
+# Forward the Authorization header to PHP (Bearer key for the edge API).
+SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+
+ErrorLog "{{BUNDLE_ROOT}}/runtime/logs/apache-error.log"
+LogFormat "%h %l %u %t \"%r\" %>s %b \"%{Referer}i\" \"%{User-Agent}i\"" combined
+CustomLog "{{BUNDLE_ROOT}}/runtime/logs/apache-access.log" combined
+
+PidFile "{{BUNDLE_ROOT}}/runtime/pids/httpd.pid"

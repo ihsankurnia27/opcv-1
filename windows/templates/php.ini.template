@@ -1,0 +1,29 @@
+; UVLS PHP 8.5 configuration (native Windows bundle).
+; Generated from windows/templates/php.ini.template by install.ps1.
+
+extension_dir={{BUNDLE_ROOT}}/php/ext
+extension=mysqli
+extension=curl
+extension=fileinfo
+extension=openssl
+
+mysqli.default_port=3310
+mysqli.default_charset=utf8mb4
+
+display_errors=Off
+display_startup_errors=Off
+error_reporting=E_ALL
+log_errors=On
+error_log={{BUNDLE_ROOT}}/runtime/logs/php-error.log
+expose_php=Off
+
+upload_max_filesize=10M
+post_max_size=12M
+memory_limit=256M
+max_execution_time=60
+upload_tmp_dir={{BUNDLE_ROOT}}/runtime/temp
+sys_temp_dir={{BUNDLE_ROOT}}/runtime/temp
+date.timezone=Asia/Jakarta
+session.save_path={{BUNDLE_ROOT}}/runtime/sessions
+
+auto_prepend_file={{BUNDLE_ROOT}}/config/env.php

@@ -60,9 +60,19 @@ if (!empty($input['annotated_image'])) {
     $image_data = base64_decode($input['annotated_image']);
     if ($image_data !== false) {
         $target_dir = __DIR__ . '/../uploads/';
-        $filename = 'edge_' . uniqid() . '.jpg';
-        file_put_contents($target_dir . $filename, $image_data);
-        $annotated_path = 'uploads/' . $filename;
+        if (!is_dir($target_dir)) {
+            mkdir($target_dir, 0755, true);
+        }
+        if (!is_dir($target_dir) || !is_writable($target_dir)) {
+            error_log('Upload directory is not writable: ' . $target_dir);
+        } else {
+            $filename = 'edge_' . uniqid() . '.jpg';
+            if (file_put_contents($target_dir . $filename, $image_data) === false) {
+                error_log('Failed to save edge annotated image: ' . $target_dir . $filename);
+            } else {
+                $annotated_path = 'uploads/' . $filename;
+            }
+        }
     }
 }
 

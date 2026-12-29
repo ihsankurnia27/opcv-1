@@ -1,0 +1,33 @@
+{
+  "bundle_version": "1.0.0",
+  "components": {
+    "apache": {
+      "name": "Apache HTTP Server 2.4.72 (Win64 VS18)",
+      "url": "https://www.apachelounge.com/download/VS18/binaries/httpd-2.4.72-261209-Win64-VS18.zip",
+      "filename": "httpd-2.4.72-261209-Win64-VS18.zip",
+      "sha256": "12940ba85884332b3cbf6c0e3b03dd74819087df6bc42032b4105b7d847c61a2",
+      "archive_root": "Apache24"
+    },
+    "php": {
+      "name": "PHP 8.5.14 (Win32 vs17 x64 Thread Safe)",
+      "url": "https://windows.php.net/downloads/releases/php-8.5.14-Win32-vs17-x64.zip",
+      "filename": "php-8.5.14-Win32-vs17-x64.zip",
+      "sha256": "4240f63b893efe5c1096a943ad15f2086423e6a72337d8087d33255b8fcc00c3",
+      "archive_root": ""
+    },
+    "mysql": {
+      "name": "MySQL 8.4.13.1 (Win64)",
+      "url": "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.13.1-winx64.zip",
+      "filename": "mysql-8.4.13.1-winx64.zip",
+      "content_length": 281355352,
+      "sha256": "b96b13299bd0e74deaf543ae77d7aea5dac57bfae24ae30902d8899912a43382",
+      "archive_root": "mysql-8.4.13.1-winx64"
+    },
+    "vcredist": {
+      "name": "Microsoft Visual C++ 2015-2022 Redistributable (x64)",
+      "url": "https://aka.ms/vc14/vc_redist.x64.exe",
+      "filename": "vc_redist.x64.exe",
+      "sha256": "7aca0477c32519e54d888102ecf02495c8c05f83d61858a73bf75958ddc29835"
+    }
+  }
+}

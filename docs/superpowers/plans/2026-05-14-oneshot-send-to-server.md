@@ -299,5 +299,5 @@ git commit -m "chore: finalize one-shot send-to-server feature"
 
 ```bash
 git push origin main
-sshpass -p orangepi ssh root@10.8.0.4 "cd /root/opcv-1 && git pull && cd /root/edge && docker compose up -d --build"
+ssh root@192.168.127.227 "cd /root/opcv-1 && git pull && cd /root/opcv-1/edge && docker compose up -d --build"
 ```

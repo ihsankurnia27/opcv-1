@@ -6,13 +6,14 @@
  */
 require 'koneksi.php';
 require 'cek.php';
+require_once __DIR__ . '/gauge_api.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     exit('POST only');
 }
 
-$api_url = getenv('GAUGE_API_URL') ?: 'http://api:8765/detect';
+$api_url = gauge_api_default_url();
 
 // Forward file + form fields
 $postfields = $_POST;
@@ -24,11 +25,9 @@ if (isset($_FILES['image'])) {
     );
 }
 
-$ch = curl_init($api_url);
+$ch = gauge_api_init($api_url, 30);
 curl_setopt($ch, CURLOPT_POST, true);
 curl_setopt($ch, CURLOPT_POSTFIELDS, $postfields);
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($ch, CURLOPT_TIMEOUT, 30);
 
 $response = curl_exec($ch);
 $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);

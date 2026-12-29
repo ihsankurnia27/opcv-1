@@ -30,6 +30,11 @@ from app.camera_controls import apply_controls, control_signature, list_capture_
 from app.config_utils import as_bool, normalize_config, parse_resolution
 
 CONFIG_PATH = os.environ.get("CONFIG_PATH", "/app/config.json")
+PUSHER_STATUS_PATH = os.environ.get("PUSHER_STATUS_PATH")
+
+
+def pusher_status_path():
+    return PUSHER_STATUS_PATH or os.path.join(os.path.dirname(CONFIG_PATH), "pusher-status.json")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -78,8 +83,10 @@ def load_config():
         "threshold_block": 0,
         "threshold_c": 5,
         "interval_seconds": 3600,
-        "server_api_url": "http://192.168.127.243:8082/api/receive_reading.php",
-        "api_key": "changeme",
+        "automatic_reading": True,
+        "unit": "",
+        "server_api_url": "http://192.168.127.143:8082/api/receive_reading.php",
+        "api_key": "",
     }
     if os.path.exists(CONFIG_PATH):
         with open(CONFIG_PATH) as f:
@@ -767,6 +774,28 @@ def get_config():
     return load_config()
 
 
+@app.get("/api/pusher-status")
+def pusher_status():
+    status = {"heartbeat": None, "last_attempt": None, "last_success": None, "last_error": None}
+    try:
+        with open(pusher_status_path(), encoding="utf-8") as status_file:
+            status.update(json.load(status_file))
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        pass
+
+    heartbeat = status.get("heartbeat")
+    if heartbeat:
+        try:
+            age = (datetime.now().astimezone() - datetime.fromisoformat(heartbeat)).total_seconds()
+            status["running"] = 0 <= age < 20
+        except (TypeError, ValueError):
+            status["running"] = False
+    else:
+        status["running"] = False
+    status["enabled"] = as_bool(load_config().get("automatic_reading", True), True)
+    return status
+
+
 @app.post("/api/config")
 def update_config(body: dict):
     cfg = load_config()
@@ -780,7 +809,7 @@ def update_config(body: dict):
         "circle_min_circularity", "circle_min_dist_ratio",
         "circle_min_radius_ratio", "circle_max_radius_ratio",
         "blur_kernel", "threshold_block", "threshold_c",
-        "interval_seconds", "server_api_url", "api_key",
+        "interval_seconds", "automatic_reading", "unit", "server_api_url", "api_key",
         "filter_alpha", "filter_max_jump", "filter_window",
         "detect_method", "use_clahe", "use_difference_ref",
         "overlay_fps", "center_ema", "angle_kalman_R", "angle_kalman_Q", "angle_kalman_dt",

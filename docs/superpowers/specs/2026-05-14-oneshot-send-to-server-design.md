@@ -113,7 +113,7 @@ Show point name + area/process for clarity:
 
 ## Verification
 
-1. Open `https://10.8.0.4:8765`
+1. Open `https://192.168.127.227:8765`
 2. Start stream, click One-shot
 3. Confirm annotated image + value appear
 4. Confirm point dropdown is populated

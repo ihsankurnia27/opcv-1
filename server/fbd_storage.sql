@@ -123,7 +123,8 @@ CREATE TABLE `sheetsatu` (
   `t_dua` timestamp NULL DEFAULT NULL,
   `shift_tiga` double DEFAULT NULL,
   `remarks_tiga` varchar(512) DEFAULT NULL,
-  `t_tiga` timestamp NULL DEFAULT NULL
+  `t_tiga` timestamp NULL DEFAULT NULL,
+  `image_path` varchar(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --

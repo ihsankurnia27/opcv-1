@@ -37,7 +37,7 @@ def normalize_config(cfg: dict[str, Any]) -> dict[str, Any]:
     """Coerce values coming from JSON or HTML forms to stable Python types."""
     out = dict(cfg)
     bool_keys = ("circle_adaptive_thresh", "use_clahe", "use_difference_ref",
-                 "cam_auto_exposure", "use_roi")
+                 "cam_auto_exposure", "use_roi", "automatic_reading")
     int_keys = ("camera_id", "cam_brightness", "cam_contrast", "cam_gain",
                 "cam_exposure_absolute", "blur_kernel", "threshold_block",
                 "threshold_c", "circle_dilate", "filter_window")

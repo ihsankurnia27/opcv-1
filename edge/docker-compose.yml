@@ -10,8 +10,6 @@ services:
     ports:
       - "8765:8765"
     environment:
-      SERVER_API_URL: http://192.168.127.243:8082/api/receive_reading.php
-      EDGE_API_KEY: ${EDGE_API_KEY:-changeme}
       CONFIG_PATH: /app/runtime/config.json
     volumes:
       - ./app:/app/app:ro
@@ -27,19 +25,17 @@ services:
         aliases: [edge-gauge]
 
   pusher:
-    profiles: ["push"]
     image: ${UVLS_EDGE_IMAGE:-uvls-edge:camera-controls}
     container_name: uvls-edge-pusher
     restart: unless-stopped
     command: ["python", "push_readings.py", "--config", "/app/runtime/config.json"]
     environment:
-      SERVER_API_URL: http://192.168.127.243:8082/api/receive_reading.php
-      EDGE_API_KEY: ${EDGE_API_KEY:-changeme}
       FRAME_API_URL: https://edge-gauge:8765/api/frame.jpg
       FRAME_API_CA_FILE: /app/cert.pem
+      PYTHONUNBUFFERED: "1"
     volumes:
       - ./gauge_reader:/app/gauge_reader:ro
-      - ./runtime:/app/runtime:ro
+      - ./runtime:/app/runtime
       - ./push_readings.py:/app/push_readings.py:ro
     depends_on:
       - api

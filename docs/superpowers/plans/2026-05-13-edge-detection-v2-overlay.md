@@ -2047,20 +2047,20 @@ git push origin main
 - [ ] **Step 2: SSH into edge device, rebuild**
 
 ```bash
-sshpass -p orangepi ssh root@10.8.0.4 "cd /root/opcv-1 && git pull && cd /root/edge && docker compose up -d --build"
+ssh root@192.168.127.227 "cd /root/opcv-1 && git pull && cd /root/opcv-1/edge && docker compose up -d --build"
 ```
 
 - [ ] **Step 3: Verify health endpoint**
 
 ```bash
-curl -k https://10.8.0.4:8765/health
+curl -k https://192.168.127.227:8765/health
 ```
 
 Expected: `{"status":"ok"}`
 
 - [ ] **Step 4: Test client cam overlay in browser**
 
-Open `https://10.8.0.4:8765` in browser, switch to Client Cam tab, grant camera permission, verify canvas overlay draws needle annotations on live video.
+Open `https://192.168.127.227:8765` in browser, switch to Client Cam tab, grant camera permission, verify canvas overlay draws needle annotations on live video.
 
 - [ ] **Step 5: Test edge cam detect with v2 pipeline**
 

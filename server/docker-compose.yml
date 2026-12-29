@@ -1,3 +1,5 @@
+# LEGACY: Docker development only. Not used by the native Windows deployment and
+# not part of the Windows bundle. See windows/README.md.
 services:
 
   db:
@@ -7,6 +9,7 @@ services:
     ports:
       - "3310:3306"
     environment:
+      TZ: Asia/Jakarta
       MYSQL_ROOT_PASSWORD: uvls123
       MYSQL_DATABASE: ua1-1
     volumes:
@@ -35,11 +38,15 @@ services:
       - .:/var/www/html
       - ./custom-php.ini:/usr/local/etc/php/conf.d/custom-php.ini
     environment:
+      TZ: Asia/Jakarta
+      APP_TIMEZONE: Asia/Jakarta
       DB_HOST: db
       DB_USER: root
       DB_PASS: uvls123
       DB_NAME: ua1-1
-      GAUGE_API_URL: ${GAUGE_API_URL:-http://edge:8765/detect}
+      # URL ini dipakai jika aplikasi server memanggil API deteksi Orange Pi.
+      # Ubah IP sesuai alamat Orange Pi di jaringan lokal.
+      GAUGE_API_URL: 192.168.0.100:http://edge:8765/detect
     networks:
       - uvls-net
 

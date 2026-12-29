@@ -1,12 +1,13 @@
 # Edge — Gauge Detection Device
 
-Runs on Orange Pi (or any Linux device with camera). FastAPI + OpenCV detects analog gauge needle position, pushes readings to central server.
+Runs on Orange Pi (or any Linux device with camera). FastAPI + OpenCV detects analog gauge needle position, pushes readings to the native Windows app server.
 
 ## Services
 
 | Container | Port | Role |
 |-----------|------|------|
 | `uvls-edge` | `:8765` HTTPS | FastAPI gauge detection API + web UI |
+| `uvls-edge-pusher` | — | Scheduled capture + upload (`push_readings.py`) |
 | `uvls-edge-redirect` | `:80` HTTP | Redirects `http://` → `https://:8765` |
 
 ## Quick Start
@@ -22,41 +23,87 @@ if [ -f config.json ]; then
 else
   install -m 600 config.json.example runtime/config.json
 fi
-# Edit runtime/config.json to set the point, calibration, and upload settings.
+# Edit runtime/config.json (or use the edge web UI) to set the point, calibration,
+# and upload settings (server_api_url, api_key, interval_seconds, automatic_reading).
 
 # Start
 docker compose up -d --build
 ```
 
-The API atomically updates `runtime/config.json`. The optional scheduler reads
-the same directory read-only and requests JPEGs from the API; it does not open
-the camera. When the upload destination is reachable, start it with
-`docker compose --profile push up -d pusher`.
+`edge/runtime/config.json` is the single source of truth for the edge upload settings; the API
+updates it atomically (temp file + fsync + `os.replace`) through `POST /api/config`. The scheduler
+reads the same directory and requests JPEGs from the API, so it does not open the camera. It
+starts with the normal Compose stack.
 
-## WireGuard (remote edge)
+### Current gauge prototype deployment
 
-Edge device connects to server via WireGuard tunnel. All peers need `PersistentKeepalive = 25`.
+The current prototype uses these runtime settings on the Orange Pi:
 
+| Setting | Value |
+|---------|-------|
+| Server receive endpoint | `http://192.168.127.143:8082/api/receive_reading.php` |
+| Test point | `PG-FLOWGUARD-TEST` |
+| Test range / unit | `0–60 psi` |
+| Shipped example/live interval | `300` seconds (5 minutes) |
+| Interval slider range | `30`–`86400` seconds, step `30` |
+| Minimum interval enforced by the pusher | `30` seconds |
+| Code fallback interval | `3600` seconds (when missing or invalid) |
+| Container restart policy | `unless-stopped` |
+
+The `0–60 psi` mapping is a prototype estimate, **not a calibrated
+instrument measurement**. Keep the readings on `PG-FLOWGUARD-TEST`; do not
+substitute an operating point such as `LT-1101` until the gauge is calibrated
+and the point mapping is explicitly approved. The live calibration and point
+settings belong in the ignored `runtime/config.json`, not in this example file.
+
+### Scheduled pusher behavior
+
+The pusher uses the Orange Pi and the Windows app server as the only upload target
+(`http://192.168.127.143:8082/api/receive_reading.php` by default). It reloads
+`runtime/config.json` on every heartbeat tick (at most 5 seconds between ticks), writes a heartbeat
+each tick, and reads immediately when automatic readings are enabled or when the configured
+interval has elapsed. Changes to `interval_seconds` or `automatic_reading` in the UI therefore take
+effect within one heartbeat tick instead of waiting out the previous interval. A disabled toggle
+stops scheduled reads and clears the pending deadline; re-enabling reads on the next tick. An
+invalid interval falls back to `3600` seconds and a value below `30` is clamped to `30`.
+
+It requests a frame from the API-owned camera session, runs gauge detection and value filtering,
+and POSTs the value, angle, and annotated image to the server. A failed upload is retried up to
+three times with short backoff (authentication and validation errors are not retried); if the cycle
+still fails, it logs an error and tries again on the next scheduled cycle.
+
+Check the pusher and its status with:
+
+```bash
+docker ps --filter name=uvls-edge-pusher
+docker logs --tail 100 uvls-edge-pusher
+docker inspect --format '{{.HostConfig.RestartPolicy.Name}} {{.State.Status}}' uvls-edge-pusher
+curl -sk https://192.168.127.227:8765/api/pusher-status
 ```
-Orange Pi ── WG ── App Server ── Main Server
-10.8.0.4        10.8.0.3        10.8.0.1 (wg-easy)
-```
 
-**Client config** (`/etc/wireguard/opiz3-edge-1.conf`):
+`GET /api/pusher-status` returns the status file fields plus computed flags:
+`heartbeat`, `last_attempt`, `last_success`, `last_value`, `last_error`, `running` (true while the
+last heartbeat is younger than 20 seconds) and `enabled` (the current `automatic_reading` value).
+The status file defaults to `/app/runtime/pusher-status.json` and can be overridden with the
+`PUSHER_STATUS_PATH` environment variable.
 
-```ini
-[Interface]
-Address = 10.8.0.4/32
-PrivateKey = <key>
+`unless-stopped` restarts the pusher after a crash or host reboot, but a manual
+`docker compose stop pusher` leaves it stopped until it is explicitly started
+again. Start it with `docker compose up -d pusher`.
 
-[Peer]
-PublicKey = <server-key>
-Endpoint = wg-01.example.com:55555
-AllowedIPs = 0.0.0.0/0, ::/0
-PersistentKeepalive = 25
-```
+The server upserts the latest value for a point/date/shift. Thus a five-minute
+interval does **not** create a separate historical row for every sample; the
+shift cell is updated with the latest successful reading. Automatic readings
+include an `Edge gauge auto` remark; the current Alert view may also surface
+that remark, so verify the reading in the logsheet and treat Alert entries
+accordingly until that view is adjusted.
 
-`PersistentKeepalive = 25` keeps NAT hole open. Without it, tunnel drops after ~2 minutes of idle traffic. Must be set on **every** peer (edge + app server).
+## Network
+
+The current deployment uses the LAN `192.168.127.0/24`: Orange Pi edge
+`192.168.127.227` and native Windows app server `192.168.127.143:8082`
+(host `DESKTOP-FGJLA08`, bundle root `C:\opcv server\uvls-windows-1.0.0`).
+Use only these current LAN addresses for deployment and health checks.
 
 ## HTTP→HTTPS Redirect
 
@@ -73,7 +120,7 @@ cd /root/edge
 # Follow Quick Start to initialize runtime/config.json.
 ```
 
-`config.json` is gitignored — secrets never committed.
+`config.json` and `runtime/config.json` are gitignored — secrets never committed.
 
 **Camera**: USB camera on Orange Pi is `/dev/video1` (video0 = SoC hw encoder). Set `"camera_id": 1` in runtime/config.json. Adjust the Compose device list if the camera is enumerated differently.
 
@@ -175,9 +222,9 @@ If the gauge circle jumps around frame to frame (noticed in Raw or Preprocessed 
 ```
 edge/
 ├── Dockerfile.edge       # Python 3.12 + OpenCV
-├── docker-compose.yml    # api + redirect services
-├── config.json           # Per-point calibration (gitignored)
-├── config.json.example   # Template with no secrets
+├── docker-compose.yml    # api + pusher + redirect services
+├── config.json.example   # Template (no secrets)
+├── runtime/config.json   # Live config (gitignored, mode 600) — single source of truth
 ├── requirements.txt
 ├── push_readings.py      # Scheduled capture + push
 ├── nginx/
@@ -194,7 +241,7 @@ edge/
     └── value_filter.py   # EMA + median + spike rejection
 ```
 
-## Config Reference (config.json)
+## Config Reference (runtime/config.json)
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
@@ -209,9 +256,10 @@ edge/
 | `threshold_c` | int | `5` | Adaptive threshold constant |
 | `camera_id` | int | `0` | V4L2 device ID |
 | `cam_resolution` | string | `"0x0"` | Capture resolution (0x0 = native) |
-| `interval_seconds` | int | `3600` | Push interval (scheduled pusher) |
-| `server_api_url` | string | — | Server receive endpoint |
-| `api_key` | string | — | Pre-shared API key |
+| `interval_seconds` | int | `3600` (code fallback); `300` in `config.json.example` | Push interval (scheduled pusher). Minimum 30; web UI slider 30..86400 step 30 |
+| `automatic_reading` | bool | `true` | Enable scheduled automatic readings |
+| `server_api_url` | string | `http://192.168.127.143:8082/api/receive_reading.php` | Server receive endpoint. Read only from `runtime/config.json` (edited via the edge UI → `POST /api/config`); container env vars are not consulted |
+| `api_key` | string | `""` (code default); `CHANGE_ME` in `config.json.example` | Pre-shared API key, sent as `Authorization: Bearer <api_key>`; must match `EDGE_API_KEY` in the Windows `config\server.env` |
 | `filter_alpha` | float | `0.15` | EMA smoothing rate |
 | `filter_max_jump` | float | `1.5` | Spike rejection threshold |
 | `filter_window` | int | `5` | Median filter window size |

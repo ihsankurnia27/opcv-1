@@ -38,6 +38,7 @@
   --md-surface-4: #daedf0;
   --md-surface-5: #d5eaee;
   --md-scrim: rgba(0,0,0,0.32);
+  --md-success: #1a7f4b;
 
   --font: 'Roboto', system-ui, sans-serif;
   --font-mono: 'Roboto Mono', monospace;
@@ -239,7 +240,30 @@ body {
   box-shadow: none;
 }
 
-/* MAIN GRID */
+/* BASIC OPERATOR WORKFLOW */
+.page-heading {
+  padding: 20px 20px 0;
+  max-width: 1920px;
+  margin: 0 auto;
+}
+.page-heading h1 { font-size: 1.45rem; font-weight: 600; }
+.page-heading p { color: var(--md-on-surface-variant); margin-top: 3px; }
+.overview-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: 14px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--md-outline-variant);
+}
+.overview-item { background: var(--md-surface-1); padding: 12px 14px; min-width: 0; }
+.overview-label { display: block; color: var(--md-on-surface-variant); font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; }
+.overview-value { display: block; margin-top: 3px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.overview-value[data-state="error"] { color: var(--md-error); }
+.overview-value[data-state="success"] { color: var(--md-success); }
+.overview-value[data-state="pending"] { color: #a15c00; }
 .main-grid {
   padding: 16px;
   display: grid;
@@ -784,6 +808,53 @@ input[type="range"]:focus::-moz-range-thumb {
 
 /* Compact, information-dense responsive layout */
 body { line-height: 1.35; }
+.page-heading { padding: 16px 16px 0; }
+.basic-workflow { display: grid; grid-template-columns: minmax(260px, .9fr) minmax(320px, 1.1fr); gap: 8px; }
+.basic-workflow .card { margin: 0; }
+.basic-workflow .card-title { display: flex; align-items: center; justify-content: space-between; }
+.basic-workflow .setup-card { min-width: 0; }
+.basic-workflow .setup-point { grid-column: 1; }
+.basic-workflow .setup-camera { grid-column: 1; }
+.basic-workflow .setup-calibration { grid-column: 2; grid-row: 1 / span 2; }
+.basic-workflow .setup-schedule { grid-column: 1 / -1; }
+.basic-help { margin: -2px 0 10px; color: var(--md-on-surface-variant); font-size: .78rem; }
+.basic-workflow .range-input { min-width: 0; }
+.basic-workflow .range-input .slider-container { display: none; }
+.basic-workflow .range-input input[type="number"] { display: block !important; }
+.basic-workflow .range-input input[type="range"] { display: none; }
+.basic-workflow .range-slider { margin-top: 8px; }
+.basic-workflow .advanced-interval-control { display: none; }
+.basic-workflow .calibration-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.basic-workflow .automatic-reading-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.switch-label { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+.interval-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.interval-choices .btn { min-width: 66px; }
+.interval-custom { display: none; margin-top: 8px; max-width: 180px; }
+.interval-custom.show { display: block; }
+.save-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+#save-state { font-size: .78rem; color: var(--md-on-surface-variant); }
+#save-state[data-state="dirty"] { color: #a15c00; }
+#save-state[data-state="saved"] { color: var(--md-success); }
+.advanced-settings { margin-top: 12px; }
+.advanced-settings > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 14px 16px; color: var(--md-primary); font-weight: 600; }
+.advanced-settings > summary::-webkit-details-marker { display: none; }
+.advanced-settings > summary::before { content: '›'; font-size: 1.2rem; transition: transform .15s; }
+.advanced-settings[open] > summary::before { transform: rotate(90deg); }
+.advanced-settings > summary span { color: var(--md-on-surface-variant); font-size: .78rem; font-weight: 400; }
+.advanced-content { padding: 0 10px 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px; }
+.advanced-content .config-col, .advanced-content .workflow-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px; }
+.advanced-content .compact-section { margin: 0; min-width: 0; }
+.advanced-content .config-col, .advanced-content .workflow-col { position: static; height: auto; overflow: visible; padding: 0; }
+.advanced-content .config-col { grid-column: auto; }
+.advanced-content #connection-card { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  .overview-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .basic-workflow { grid-template-columns: minmax(0, 1fr); }
+  .basic-workflow .setup-point, .basic-workflow .setup-camera, .basic-workflow .setup-calibration, .basic-workflow .setup-schedule { grid-column: auto; grid-row: auto; }
+  .advanced-content, .advanced-content .config-col, .advanced-content .workflow-col { grid-template-columns: minmax(0, 1fr); }
+  .page-heading { padding: 12px 10px 0; }
+}
+
 .app-header { height: 48px; padding: 0 12px; }
 .brand { gap: 8px; }
 .brand-icon { width: 28px; height: 28px; font-size: 14px; }
@@ -795,23 +866,17 @@ body { line-height: 1.35; }
 .btn-sm { height: 29px; padding: 0 11px; }
 .btn-xs { height: 26px; padding: 0 9px; }
 .main-grid {
-  padding: 8px;
-  gap: 8px;
-  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
-  grid-template-areas: "feed config" "workflow workflow";
+  padding: 12px 16px 20px;
+  gap: 12px;
+  display: flex;
+  flex-direction: column;
   max-width: 1920px;
 }
-.feed-col { grid-area: feed; min-width: 0; }
-.config-col { grid-area: config; min-width: 0; }
-.workflow-col { grid-area: workflow; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.workflow-col .card + .card { margin-top: 0; }
+.config-col { min-width: 0; width: 100%; order: 1; }
+.feed-col { min-width: 0; width: 100%; order: 2; }
+.workflow-col { display: none; }
 @media (min-width: 961px) {
-  .config-col { position: sticky; top: 98px; height: calc(100vh - 106px); overflow-y: auto; padding-right: 2px; }
-  .workflow-col { position: static; height: auto; overflow: visible; }
-}
-@media (max-width: 960px) {
-  .main-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "feed" "config" "workflow"; }
-  .config-col, .workflow-col { position: static; height: auto; overflow: visible; }
+  .config-col { position: static; height: auto; overflow: visible; padding: 0; }
 }
 .card { border-radius: 8px; padding: 10px; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
 .card + .card { margin-top: 6px; }
@@ -888,6 +953,17 @@ input:focus, select:focus { padding: 5px 7px; }
   <div class="toolbar-spacer"></div>
   <span style="font-size:.75rem;color:var(--md-on-surface-variant)" id="version-display-2"></span>
 </div>
+
+<main class="page-heading">
+  <h1>Gauge Reader</h1>
+  <p>Check the live gauge, calibrate its range, then save your reading schedule.</p>
+  <div class="overview-strip" aria-live="polite">
+    <div class="overview-item"><span class="overview-label">Point</span><span class="overview-value" id="overview-point">Loading…</span></div>
+    <div class="overview-item"><span class="overview-label">Camera</span><span class="overview-value" id="overview-camera" data-state="pending">Checking…</span></div>
+    <div class="overview-item"><span class="overview-label">Automatic readings</span><span class="overview-value" id="overview-pusher" data-state="pending">Checking…</span></div>
+    <div class="overview-item"><span class="overview-label">Last upload</span><span class="overview-value" id="overview-upload">No status yet</span></div>
+  </div>
+</main>
 
 <div class="main-grid">
 
@@ -971,8 +1047,8 @@ input:focus, select:focus { padding: 5px 7px; }
         </div>
       </div>
       <div class="field-row">
-        <div class="field-group"><label title="Endpoint where readings are sent. Defaults to the PHP app server.">Server API URL</label><input id="server_api_url" value="http://uvls-app/api/receive_reading.php"></div>
-        <div class="field-group"><label title="Used for authenticated communication with the server API.">API Key</label><input id="api_key" type="password" value="changeme"></div>
+        <div class="field-group"><label title="Endpoint where readings are sent. Defaults to the Windows app server.">Server API URL</label><input id="server_api_url" value="http://192.168.127.143:8082/api/receive_reading.php"></div>
+        <div class="field-group"><label title="Used for authenticated communication with the server API.">API Key</label><input id="api_key" type="password" value=""></div>
       </div>
     </div>
 
@@ -1636,6 +1712,58 @@ async function checkHealth() {
   }
 }
 
+function setOverview(id, text, state = '') {
+  const element = q(id);
+  if (!element) return;
+  element.textContent = text;
+  element.dataset.state = state;
+}
+
+function formatStatusTime(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
+}
+
+async function refreshCameraOverview() {
+  try {
+    const cameras = await api('GET', '/api/cameras');
+    const selected = String(q('camera_id')?.value || q('camera_id')?.dataset.saved || '');
+    const camera = cameras.find(item => String(item.id) === selected);
+    if (!camera) {
+      setOverview('overview-camera', 'Unavailable', 'error');
+    } else if (camera.width > 0 && camera.height > 0) {
+      setOverview('overview-camera', `Ready · ${camera.width} × ${camera.height}`, 'success');
+    } else {
+      setOverview('overview-camera', camera.label || `Video ${camera.id}`, 'pending');
+    }
+  } catch(e) {
+    setOverview('overview-camera', 'Unavailable', 'error');
+  }
+}
+
+async function refreshPusherStatus() {
+  try {
+    const status = await api('GET', '/api/pusher-status');
+    if (!status.enabled) {
+      setOverview('overview-pusher', 'Disabled', 'pending');
+    } else if (status.running) {
+      setOverview('overview-pusher', 'Running', 'success');
+    } else {
+      setOverview('overview-pusher', 'Waiting for pusher', 'pending');
+    }
+    const lastUpload = formatStatusTime(status.last_success);
+    setOverview('overview-upload', lastUpload || (status.last_error ? 'Upload failed' : 'No upload yet'), status.last_error ? 'error' : '');
+  } catch(e) {
+    setOverview('overview-pusher', 'Status unavailable', 'error');
+    setOverview('overview-upload', 'Status unavailable', 'error');
+  }
+}
+
+async function refreshOverview() {
+  await Promise.allSettled([refreshCameraOverview(), refreshPusherStatus()]);
+}
+
 // === Camera enumeration ===
 async function enumerateCameras() {
   try {
@@ -1663,6 +1791,7 @@ async function enumerateCameras() {
     updateNativeResLabel(cameraList);
   } catch(e) { toast('[FAIL] Camera scan: ' + e.message, 'error'); }
   refreshCameraControls();
+  refreshCameraOverview();
 }
 
 const DEFAULT_CAMERA_RESOLUTIONS = [...q('cam_resolution').options]
@@ -1924,6 +2053,11 @@ function startEdgeStream(reconnect = false) {
     if (img.naturalWidth && img.naturalHeight) {
       q('feed-body').style.aspectRatio = img.naturalWidth + '/' + img.naturalHeight;
     }
+  };
+  img.onerror = () => {
+    if (!streamActive) return;
+    stopStream();
+    toast('[FAIL] Edge camera stream unavailable', 'error');
   };
   streamActive = true;
   q('btn-stream').textContent = 'Stop';
@@ -2357,7 +2491,7 @@ async function oneShot() {
 
 // === Config ===
 function getFormValues() {
-  const fields = ['point','server_api_url','api_key','camera_id','cam_resolution',
+  const fields = ['point','server_api_url','api_key','camera_id','cam_resolution','unit','automatic_reading',
     'min_value','max_value','min_angle','max_angle','center_offset_y','inner_ratio','outer_ratio',
     'blur_kernel','threshold_block','threshold_c','interval_seconds',
     'filter_alpha','filter_max_jump','filter_window',
@@ -2423,11 +2557,16 @@ async function loadConfig() {
     }
     refreshSliders();
     loadPresets();
+    fillPointValues(false, false);
     lastSavedConfig = JSON.parse(JSON.stringify(c));
+    updateOverviewPoint();
+    updateIntervalChoice();
+    setSaveState('Saved', 'saved');
     if (camSel?.value) {
       updateNativeResLabel(cameraList);
       refreshCameraControls();
     }
+    await refreshOverview();
     toast('[OK] Config loaded');
   } catch(e) { toast('[FAIL] ' + e.message, 'error'); }
 }
@@ -2451,18 +2590,25 @@ async function fetchPoints() {
     });
     pointsList = r;
     if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+    fillPointValues(false, false);
+    updateOverviewPoint();
     toast('[OK] ' + r.length + ' points');
   } catch(e) { toast('[FAIL] ' + e.message, 'error'); }
 }
 
-function fillPointValues() {
+function fillPointValues(markDirty = true, applyRange = true) {
   const sel = q('point');
   const opt = sel.options[sel.selectedIndex];
-  if (opt && opt.dataset.min !== undefined) {
+  const point = pointsList.find(item => item.point === sel.value);
+  if (applyRange && opt && opt.dataset.min !== undefined) {
     q('min_value').value = opt.dataset.min;
     q('max_value').value = opt.dataset.max;
-    refreshSliders();
   }
+  if (applyRange && point?.unit !== undefined && q('unit')) q('unit').value = point.unit || '';
+  const details = [point?.area, point?.item, point?.unit].filter(Boolean).join(' · ');
+  q('point-meta').textContent = details || 'Choose the gauge point to read.';
+  refreshSliders();
+  if (markDirty) markConfigDirty();
 }
 
 async function autoCalibrate() {
@@ -2726,8 +2872,45 @@ async function applyCalibration() {
   cancelCalibration();
 }
 
-async function saveConfig() {
-  if (cameraApplying) return;
+function updateOverviewPoint() {
+  const point = q('point')?.value || 'No point selected';
+  const unit = q('unit')?.value?.trim();
+  const min = q('min_value')?.value;
+  const max = q('max_value')?.value;
+  q('overview-point').textContent = point + (min !== undefined && max !== undefined ? ` · ${min}–${max}${unit ? ' ' + unit : ''}` : '');
+}
+
+function setSaveState(text, state = '') {
+  const el = q('save-state');
+  if (!el) return;
+  el.textContent = text;
+  el.dataset.state = state;
+}
+
+function markConfigDirty() {
+  setSaveState('Unsaved changes', 'dirty');
+  updateOverviewPoint();
+}
+
+function validateBasicConfig() {
+  const point = q('point')?.value?.trim();
+  const min = Number(q('min_value')?.value);
+  const max = Number(q('max_value')?.value);
+  if (!point) return 'Select a monitoring point.';
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min >= max) return 'Set a valid gauge range. Maximum must be greater than minimum.';
+  if (!q('camera_id')?.value) return 'Select a camera before saving.';
+  if (!Number.isFinite(Number(q('interval_seconds')?.value)) || Number(q('interval_seconds').value) < 30) return 'Set an interval of at least 30 seconds.';
+  return '';
+}
+
+async function saveConfig({start = false, quiet = false} = {}) {
+  if (cameraApplying) return false;
+  const validationError = validateBasicConfig();
+  if (validationError) {
+    setSaveState(validationError, 'dirty');
+    if (!quiet) toast('[WARN] ' + validationError, 'error');
+    return false;
+  }
   const body = getFormValues();
   try {
     const result = await api('POST', '/api/config', body);
@@ -2737,12 +2920,32 @@ async function saveConfig() {
       const message = 'Settings saved; camera not confirmed: ' + (result.camera?.error || result.camera?.state || 'unknown');
       await refreshCameraControls();
       cameraControlStatus(message, true);
-      toast(message, 'error');
-      return;
+      setSaveState('Saved, camera needs attention', 'dirty');
+      if (!quiet) toast(message, 'error');
+      return false;
     }
     await refreshCameraControls();
-    toast('[OK] Config written');
-  } catch(e) { toast('[FAIL] ' + e.message, 'error'); }
+    setSaveState(start ? 'Saved. Reading is ready.' : 'Saved', 'saved');
+    updateOverviewPoint();
+    if (!quiet) toast('[OK] Configuration saved');
+    return true;
+  } catch(e) {
+    setSaveState('Could not save configuration', 'dirty');
+    if (!quiet) toast('[FAIL] ' + e.message, 'error');
+    return false;
+  }
+}
+
+async function saveAndStart() {
+  const btn = q('btn-save-start');
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  const saved = await saveConfig({start: true});
+  if (saved) {
+    if (!streamActive) await toggleStream();
+    if (!streamDetectActive) toggleDetect();
+    await refreshPusherStatus();
+  }
+  if (btn) { btn.disabled = false; btn.textContent = 'Save & Start'; }
 }
 
 // === Version & Update ===
@@ -2787,11 +2990,13 @@ function onSliderInput(slider, fieldId) {
   if (hidden && hidden !== slider) hidden.value = val;
   if (CAMERA_NUMBER_FIELDS.includes(fieldId)) {
     refreshCameraControlFields();
+    markConfigDirty();
     return;
   }
   const valSpan = q(fieldId + '_val');
   if (valSpan) valSpan.textContent = val;
   debouncedUpdateStreamConfig();
+  markConfigDirty();
 }
 
 function debouncedUpdateStreamConfig() {
@@ -2847,6 +3052,9 @@ function resetCard(cardKey) {
     }
   });
   refreshSliders();
+  updateIntervalChoice();
+  updateOverviewPoint();
+  setSaveState('Saved', 'saved');
   toast('[OK] ' + cardKey + ' reset to saved values');
 }
 
@@ -2980,10 +3188,174 @@ async function importPresets(file) {
   } catch(e) { toast('[FAIL] Import presets: ' + e.message, 'error'); }
 }
 
-// Turn configuration cards into compact, accessible category accordions.
+function makeSetupCard(title, className) {
+  const card = document.createElement('section');
+  card.className = `card setup-card ${className}`;
+  const heading = document.createElement('h2');
+  heading.className = 'card-title';
+  heading.textContent = title;
+  card.appendChild(heading);
+  return card;
+}
+
+function buildSettingsLayout() {
+  const configCol = document.querySelector('.config-col');
+  const mainGrid = document.querySelector('.main-grid');
+  const cards = [...configCol.querySelectorAll(':scope > .card')];
+  const findCard = title => cards.find(card => card.querySelector(':scope > .card-title')?.textContent.trim().startsWith(title));
+  const connection = findCard('Connection');
+  const camera = findCard('Camera');
+  const schedule = findCard('Schedule');
+  const pointField = q('point').closest('.field-group');
+  const pointRow = pointField?.closest('.field-row');
+  const rangeGroups = ['min_value', 'max_value'].map(id => q(id).closest('.field-group'));
+  const rangeRows = rangeGroups.map(group => group.closest('.field-row'));
+  const manualButton = q('btn-manual-cal');
+
+  const basic = document.createElement('div');
+  basic.className = 'basic-workflow';
+  basic.setAttribute('aria-label', 'Basic setup');
+
+  const pointCard = makeSetupCard('Monitoring point', 'setup-point');
+  pointField.classList.add('field-group');
+  pointRow?.remove();
+  pointCard.append(pointField);
+  const pointHelp = document.createElement('p');
+  pointHelp.className = 'basic-help';
+  pointHelp.id = 'point-meta';
+  pointHelp.textContent = 'Choose the gauge point to read.';
+  pointCard.append(pointHelp);
+
+  const cameraCard = makeSetupCard('Camera', 'setup-camera');
+  const cameraBody = [...camera.children].slice(1);
+  cameraCard.append(...cameraBody);
+  camera.remove();
+
+  const rangeCard = makeSetupCard('Gauge range', 'setup-calibration');
+  rangeGroups.forEach((group, index) => {
+    group.classList.add('range-input');
+    rangeCard.append(group);
+    const row = rangeRows[index];
+    if (row && !row.children.length) row.remove();
+  });
+  const unitGroup = document.createElement('div');
+  unitGroup.className = 'field-group range-input';
+  unitGroup.innerHTML = '<label for="unit">Unit</label><input id="unit" type="text" maxlength="24" placeholder="e.g. psi">';
+  rangeCard.append(unitGroup);
+  const angleRow = q('min_angle').closest('.field-row');
+  const manualRow = manualButton.closest('.field-row');
+  if (manualRow) {
+    manualButton.remove();
+    if (!manualRow.children.length) manualRow.remove();
+  }
+  const calibrationActions = document.createElement('div');
+  calibrationActions.className = 'calibration-actions';
+  manualButton.className = 'btn btn-sm btn-primary';
+  manualButton.textContent = 'Guided calibration';
+  calibrationActions.append(manualButton);
+  rangeCard.append(calibrationActions);
+
+  const scheduleCard = makeSetupCard('Automatic readings', 'setup-schedule');
+  const scheduleTitle = schedule.querySelector(':scope > .card-title');
+  scheduleTitle.remove();
+  const scheduleBody = schedule.querySelector('.field-row');
+  scheduleBody.querySelector('label').textContent = 'Upload interval';
+  scheduleBody.querySelector('.help')?.remove();
+  const intervalSlider = q('interval_seconds_slider');
+  intervalSlider.closest('.slider-container').classList.add('advanced-interval-control');
+  const intervalChoices = document.createElement('div');
+  intervalChoices.className = 'interval-choices';
+  intervalChoices.setAttribute('role', 'group');
+  intervalChoices.setAttribute('aria-label', 'Reading interval');
+  [60, 300, 600, 1800].forEach(seconds => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-sm';
+    button.dataset.seconds = String(seconds);
+    button.textContent = seconds < 3600 ? `${seconds / 60} min` : `${seconds / 3600} hr`;
+    button.addEventListener('click', () => setReadingInterval(seconds));
+    intervalChoices.append(button);
+  });
+  const customButton = document.createElement('button');
+  customButton.type = 'button';
+  customButton.className = 'btn btn-sm';
+  customButton.dataset.seconds = 'custom';
+  customButton.textContent = 'Custom';
+  customButton.addEventListener('click', () => toggleCustomInterval(true));
+  intervalChoices.append(customButton);
+  const customInput = document.createElement('input');
+  customInput.id = 'interval-custom';
+  customInput.className = 'interval-custom';
+  customInput.type = 'number';
+  customInput.min = '30';
+  customInput.step = '30';
+  customInput.setAttribute('aria-label', 'Custom interval in seconds');
+  customInput.addEventListener('change', () => setReadingInterval(Number(customInput.value)));
+  scheduleBody.append(intervalChoices, customInput);
+  const automaticRow = document.createElement('div');
+  automaticRow.className = 'automatic-reading-row';
+  const toggleLabel = document.createElement('label');
+  toggleLabel.className = 'switch-label';
+  toggleLabel.innerHTML = '<input type="checkbox" id="automatic_reading"> Enable scheduled uploads';
+  automaticRow.append(toggleLabel);
+  scheduleBody.prepend(automaticRow);
+  const saveRow = document.createElement('div');
+  saveRow.className = 'save-row';
+  saveRow.innerHTML = '<button type="button" class="btn btn-primary" id="btn-save-start" onclick="saveAndStart()">Save &amp; Start</button><span id="save-state" role="status">Load current configuration to begin.</span>';
+  scheduleBody.append(saveRow);
+  scheduleCard.append(scheduleBody);
+  schedule.remove();
+
+  basic.append(pointCard, cameraCard, rangeCard, scheduleCard);
+  configCol.replaceChildren(basic);
+
+  const advanced = document.createElement('details');
+  advanced.className = 'advanced-settings';
+  advanced.id = 'advanced-settings';
+  advanced.innerHTML = '<summary>Advanced settings <span>Camera controls, detection, filtering, connection, and presets</span></summary>';
+  const advancedContent = document.createElement('div');
+  advancedContent.className = 'advanced-content';
+  advanced.append(advancedContent);
+  const advancedCards = cards.filter(card => card !== camera && card !== schedule);
+  advancedCards.forEach(card => advancedContent.append(card));
+  const workflowCol = document.querySelector('.workflow-col');
+  [...workflowCol.children].forEach(card => advancedContent.append(card));
+  workflowCol.remove();
+  mainGrid.append(advanced);
+
+  connection.id = 'connection-card';
+  if (angleRow) angleRow.classList.add('advanced-angle-row');
+}
+
+function setReadingInterval(seconds) {
+  const interval = Math.max(30, Math.min(86400, Math.round(Number(seconds) / 30) * 30));
+  q('interval_seconds').value = String(interval);
+  q('interval_seconds_slider').value = String(interval);
+  q('interval_seconds_val').textContent = String(interval);
+  q('interval-custom').value = String(interval);
+  toggleCustomInterval(false);
+  updateIntervalChoice();
+  markConfigDirty();
+}
+
+function toggleCustomInterval(show) {
+  q('interval-custom').classList.toggle('show', show);
+  if (show) q('interval-custom').focus();
+}
+
+function updateIntervalChoice() {
+  const interval = Number(q('interval_seconds').value);
+  document.querySelectorAll('.interval-choices button').forEach(button => {
+    button.classList.toggle('active', button.dataset.seconds === String(interval));
+  });
+  const isPreset = [60, 300, 600, 1800].includes(interval);
+  q('interval-custom').classList.toggle('show', !isPreset);
+}
+
+// Turn advanced configuration cards into compact, accessible category accordions.
 function initCompactSections() {
-  const openByDefault = new Set(['Connection', 'Camera', 'Calibration', 'Presets']);
-  document.querySelectorAll('.config-col > .card, .workflow-col > .card').forEach(card => {
+  const openByDefault = new Set();
+  document.querySelectorAll('.advanced-content > .card').forEach(card => {
     const title = card.querySelector(':scope > .card-title');
     if (!title) return;
     const section = document.createElement('details');
@@ -3033,6 +3405,7 @@ function initCompactSections() {
 }
 
 // === Init ===
+buildSettingsLayout();
 initCompactSections();
 window.addEventListener('resize', () => { if (streamActive) updateCanvasSize(); });
 
@@ -3040,9 +3413,33 @@ q('point').addEventListener('change', fillPointValues);
 q('camera_id').addEventListener('change', () => {
   updateNativeResLabel(cameraList);
   refreshCameraControls();
+  refreshCameraOverview();
+  markConfigDirty();
 });
-q('cam_auto_exposure').addEventListener('change', refreshCameraControlFields);
+q('cam_resolution').addEventListener('change', markConfigDirty);
+q('cam_auto_exposure').addEventListener('change', () => {
+  refreshCameraControlFields();
+  markConfigDirty();
+});
 q('presetSelect').addEventListener('change', onPresetSelect);
+const CONFIG_INPUT_IDS = [
+  'point', 'server_api_url', 'api_key', 'unit', 'automatic_reading', 'min_value', 'max_value',
+  'min_angle', 'max_angle', 'center_offset_y', 'inner_ratio', 'outer_ratio', 'blur_kernel',
+  'threshold_block', 'threshold_c', 'interval_seconds', 'filter_alpha', 'filter_max_jump',
+  'filter_window', 'detect_method', 'use_clahe', 'use_difference_ref', 'center_ema',
+  'angle_kalman_R', 'angle_kalman_Q', 'clahe_clip', 'clahe_tile', 'roi_margin',
+  'circle_hough_param1', 'circle_hough_param2', 'circle_hough_dp', 'circle_min_circularity',
+  'circle_min_dist_ratio', 'circle_min_radius_ratio', 'circle_max_radius_ratio',
+  'circle_adaptive_thresh', 'circle_canny_low', 'circle_canny_high', 'circle_dilate',
+  'circle_clahe_clip', 'cam_brightness', 'cam_contrast', 'cam_gain', 'cam_exposure_absolute',
+  'cam_auto_exposure', 'use_roi', 'min_confidence'
+];
+CONFIG_INPUT_IDS.forEach(id => {
+  const element = q(id);
+  if (!element) return;
+  element.addEventListener('input', markConfigDirty);
+  element.addEventListener('change', markConfigDirty);
+});
 q('presetImportInput').addEventListener('change', function(e) { importPresets(e.target.files[0]); e.target.value = ''; });
 q('feed-canvas').addEventListener('click', onCalCanvasClick);
 
@@ -3053,6 +3450,7 @@ q('feed-canvas').addEventListener('click', onCalCanvasClick);
   fetchVersion();
   setTimeout(fetchPoints, 500);
   setTimeout(enumerateCameras, 600);
+  setInterval(refreshOverview, 10000);
 })();
 </script>
 </body>

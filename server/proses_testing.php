@@ -1,6 +1,7 @@
 <?php
 session_start();
 require 'koneksi.php';
+require_once __DIR__ . '/gauge_api.php';
 
 if (!isset($_SESSION['username']) || $_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: login.php');
@@ -22,7 +23,17 @@ $point = $_POST['point'];
 $image = $_FILES['gauge_image'];
 
 // === 2. VALIDASI FILE ===
-$target_dir = "uploads/";
+$upload_dir = __DIR__ . '/uploads/';
+$upload_url = 'uploads/';
+if (!is_dir($upload_dir)) {
+    mkdir($upload_dir, 0755, true);
+}
+if (!is_dir($upload_dir) || !is_writable($upload_dir)) {
+    error_log('Upload directory is not writable: ' . $upload_dir);
+    header('Location: testing.php?error=' . urlencode('Folder uploads tidak dapat ditulis.'));
+    exit();
+}
+
 $image_info = getimagesize($image["tmp_name"]);
 if ($image_info === false) {
     header('Location: testing.php?error=' . urlencode('File bukan gambar.'));
@@ -36,7 +47,8 @@ if ($image["size"] > 5000000) {
 // === 3. SIMPAN FILE ===
 $ext = strtolower(pathinfo($image["name"], PATHINFO_EXTENSION));
 $new_filename = uniqid('gauge_', true) . '.' . $ext;
-$target_file = $target_dir . $new_filename;
+$target_file = $upload_dir . $new_filename;
+$target_url = $upload_url . $new_filename;
 
 if (!move_uploaded_file($image["tmp_name"], $target_file)) {
     header('Location: testing.php?error=' . urlencode('Gagal menyimpan file.'));
@@ -65,8 +77,10 @@ if ($min > $max) {
 }
 
 // === 5. DETEKSI GAUGE VIA EDGE API ===
-$api_url = getenv('GAUGE_API_URL') ?: 'http://api:8765/detect';
-$annotated_path = $target_dir . 'annotated_' . $new_filename;
+$api_url = gauge_api_default_url();
+$annotated_file = $upload_dir . 'annotated_' . $new_filename;
+$annotated_url = $upload_url . 'annotated_' . $new_filename;
+$annotated_saved = false;
 $center_y_offset = isset($_POST['center_offset_y']) ? (int)$_POST['center_offset_y'] : 0;
 $gauge_min = isset($_POST['min_value']) ? (float)$_POST['min_value'] : $min;
 $gauge_max = isset($_POST['max_value']) ? (float)$_POST['max_value'] : $max;
@@ -78,10 +92,8 @@ $blur_kernel = isset($_POST['blur_kernel']) ? (int)$_POST['blur_kernel'] : 5;
 $threshold_block = isset($_POST['threshold_block']) ? (int)$_POST['threshold_block'] : 0;
 $threshold_c = isset($_POST['threshold_c']) ? (int)$_POST['threshold_c'] : 5;
 
-$ch = curl_init($api_url);
+$ch = gauge_api_init($api_url, 60);
 curl_setopt($ch, CURLOPT_POST, true);
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($ch, CURLOPT_TIMEOUT, 60);
 curl_setopt($ch, CURLOPT_POSTFIELDS, [
     'image' => new CURLFile($target_file, mime_content_type($target_file), $new_filename),
     'min_angle' => $min_angle,
@@ -115,7 +127,11 @@ if ($result_data && !isset($result_data['error'])) {
     if (!empty($result_data['annotated_image'])) {
         $img_data = base64_decode($result_data['annotated_image']);
         if ($img_data !== false) {
-            file_put_contents($annotated_path, $img_data);
+            if (file_put_contents($annotated_file, $img_data) === false) {
+                error_log('Failed to save annotated gauge image: ' . $annotated_file);
+            } else {
+                $annotated_saved = true;
+            }
         }
     }
 } else {
@@ -185,15 +201,19 @@ if ($check && mysqli_num_rows($check) > 0) {
     }
 }
 
-mysqli_query($koneksi, $sql);
+if (!mysqli_query($koneksi, $sql)) {
+    error_log('Failed to save gauge reading: ' . mysqli_error($koneksi));
+    header('Location: testing.php?error=' . urlencode('Gagal menyimpan hasil pembacaan ke database.'));
+    exit();
+}
 
 // === 7. REDIRECT ===
-$params = 'success=1&point=' . urlencode($point) . '&value=' . urlencode($gauge_value) . '&unit=' . urlencode($unit) . '&image=' . urlencode($target_file);
+$params = 'success=1&point=' . urlencode($point) . '&value=' . urlencode($gauge_value) . '&unit=' . urlencode($unit) . '&image=' . urlencode($target_url);
 if ($gauge_angle !== null) {
     $params .= '&angle=' . urlencode($gauge_angle);
 }
-if (file_exists($annotated_path)) {
-    $params .= '&annotated=' . urlencode($annotated_path);
+if ($annotated_saved && file_exists($annotated_file)) {
+    $params .= '&annotated=' . urlencode($annotated_url);
 }
 $params .= '&shift=' . $shift_label;
 header('Location: testing.php?' . $params);

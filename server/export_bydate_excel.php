@@ -16,19 +16,19 @@ $sql = "
     SELECT point, nilai, unit, remarks, waktu, shift_name FROM (
         SELECT point, shift_satu AS nilai, unit, remarks_satu AS remarks, t_satu AS waktu, 'Shift 1' AS shift_name
         FROM sheetsatu
-        WHERE t_satu IS NOT NULL AND shift_satu IS NOT NULL AND shift_satu <> 0
+        WHERE t_satu IS NOT NULL AND shift_satu IS NOT NULL
 
         UNION ALL
 
         SELECT point, shift_dua AS nilai, unit, remarks_dua AS remarks, t_dua AS waktu, 'Shift 2' AS shift_name
         FROM sheetsatu
-        WHERE t_dua IS NOT NULL AND shift_dua IS NOT NULL AND shift_dua <> 0
+        WHERE t_dua IS NOT NULL AND shift_dua IS NOT NULL
 
         UNION ALL
 
         SELECT point, shift_tiga AS nilai, unit, remarks_tiga AS remarks, t_tiga AS waktu, 'Shift 3' AS shift_name
         FROM sheetsatu
-        WHERE t_tiga IS NOT NULL AND shift_tiga IS NOT NULL AND shift_tiga <> 0
+        WHERE t_tiga IS NOT NULL AND shift_tiga IS NOT NULL
     ) AS X
     WHERE 1=1
 ";

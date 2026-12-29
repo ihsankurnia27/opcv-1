@@ -166,12 +166,9 @@ $sql = "
     LEFT JOIN sheetsatu_ignore ig 
         ON ig.id_sheetsatu = s.id AND ig.shift_ke = 1
     WHERE ig.id IS NULL
-      AND s.shift_satu IS NOT NULL AND s.shift_satu <> 0
-      AND (
-            (s.remarks_satu IS NOT NULL AND s.remarks_satu <> '')
-            OR
-            (s.shift_satu < s.min OR s.shift_satu > s.max)
-          )
+      AND s.shift_satu IS NOT NULL
+      AND s.min IS NOT NULL AND s.max IS NOT NULL
+      AND (s.shift_satu < s.min OR s.shift_satu > s.max)
 
     UNION ALL
 
@@ -189,12 +186,9 @@ $sql = "
     LEFT JOIN sheetsatu_ignore ig 
         ON ig.id_sheetsatu = s.id AND ig.shift_ke = 2
     WHERE ig.id IS NULL
-      AND s.shift_dua IS NOT NULL AND s.shift_dua <> 0
-      AND (
-            (s.remarks_dua IS NOT NULL AND s.remarks_dua <> '')
-            OR
-            (s.shift_dua < s.min OR s.shift_dua > s.max)
-          )
+      AND s.shift_dua IS NOT NULL
+      AND s.min IS NOT NULL AND s.max IS NOT NULL
+      AND (s.shift_dua < s.min OR s.shift_dua > s.max)
 
     UNION ALL
 
@@ -212,12 +206,9 @@ $sql = "
     LEFT JOIN sheetsatu_ignore ig 
         ON ig.id_sheetsatu = s.id AND ig.shift_ke = 3
     WHERE ig.id IS NULL
-      AND s.shift_tiga IS NOT NULL AND s.shift_tiga <> 0
-      AND (
-            (s.remarks_tiga IS NOT NULL AND s.remarks_tiga <> '')
-            OR
-            (s.shift_tiga < s.min OR s.shift_tiga > s.max)
-          )
+      AND s.shift_tiga IS NOT NULL
+      AND s.min IS NOT NULL AND s.max IS NOT NULL
+      AND (s.shift_tiga < s.min OR s.shift_tiga > s.max)
 
     ORDER BY waktu DESC
 ";

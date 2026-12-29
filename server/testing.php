@@ -354,8 +354,12 @@ while ($row = mysqli_fetch_assoc($qEdge)) {
             OUTER_RATIO = parseFloat(el_outerRatio.value);
             BLUR_KERNEL = parseInt(el_blurKernel.value);
             if (BLUR_KERNEL % 2 === 0) BLUR_KERNEL++;
-            THRESHOLD_BLOCK = parseInt(el_thresholdBlock.value);
-            if (THRESHOLD_BLOCK % 2 === 0) THRESHOLD_BLOCK++;
+            THRESHOLD_BLOCK = parseInt(el_thresholdBlock.value, 10);
+            if (isNaN(THRESHOLD_BLOCK) || THRESHOLD_BLOCK < 0) THRESHOLD_BLOCK = 0;
+            if (THRESHOLD_BLOCK > 0) {
+                if (THRESHOLD_BLOCK % 2 === 0) THRESHOLD_BLOCK++;
+                if (THRESHOLD_BLOCK < 3) THRESHOLD_BLOCK = 3;
+            }
             THRESHOLD_C = parseInt(el_thresholdC.value);
 
             document.getElementById('upload_center_offset').value = CENTER_OFFSET_Y;

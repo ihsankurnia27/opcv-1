@@ -1,4 +1,4 @@
-<?php 
+<?php
 require 'koneksi.php';
 require 'cek.php';
 
