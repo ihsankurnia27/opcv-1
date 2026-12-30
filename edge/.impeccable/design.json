@@ -1,0 +1,429 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-30T09:00:00+07:00",
+  "title": "Design System: UVLS Edge Gauge",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Deep Teal Primary",
+        "canonical": "#006874",
+        "tonalRamp": [
+          "#001f24",
+          "#00363d",
+          "#00505a",
+          "#006874",
+          "#1c8796",
+          "#4ba5b3",
+          "#7dc0cb",
+          "#b3dde4"
+        ]
+      },
+      "primary-container": {
+        "role": "primary-container",
+        "displayName": "Primary Container Cyan",
+        "canonical": "#97f0ff",
+        "tonalRamp": [
+          "#003640",
+          "#00505e",
+          "#006b7c",
+          "#1a8796",
+          "#4ba5b3",
+          "#7dc0cb",
+          "#b9e6ee",
+          "#97f0ff"
+        ]
+      },
+      "secondary-container": {
+        "role": "secondary-container",
+        "displayName": "Secondary Container",
+        "canonical": "#cde7ec",
+        "tonalRamp": [
+          "#051f23",
+          "#1d383d",
+          "#345057",
+          "#4a6267",
+          "#667e83",
+          "#829da2",
+          "#a8c0c5",
+          "#cde7ec"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Page Surface",
+        "canonical": "#f5fafb",
+        "tonalRamp": [
+          "#171d1e",
+          "#2c3132",
+          "#434849",
+          "#5b6061",
+          "#74797a",
+          "#8e9394",
+          "#c2c7c8",
+          "#f5fafb"
+        ]
+      },
+      "feed-surface": {
+        "role": "neutral",
+        "displayName": "Feed Surface",
+        "canonical": "#e8f4f6",
+        "tonalRamp": [
+          "#0a3238",
+          "#1e4c52",
+          "#34666c",
+          "#4d8187",
+          "#6a9ba0",
+          "#8db4b8",
+          "#b8d3d6",
+          "#e8f4f6"
+        ]
+      },
+      "error": {
+        "role": "error",
+        "displayName": "Error Red",
+        "canonical": "#ba1a1a",
+        "tonalRamp": [
+          "#410002",
+          "#690005",
+          "#93000a",
+          "#ba1a1a",
+          "#de3730",
+          "#ff5449",
+          "#ff897d",
+          "#ffdad6"
+        ]
+      },
+      "slider-accent": {
+        "role": "accent",
+        "displayName": "Slider Teal Accent",
+        "canonical": "#14b8a6",
+        "tonalRamp": [
+          "#00201c",
+          "#003731",
+          "#005048",
+          "#006b5f",
+          "#008778",
+          "#14b8a6",
+          "#5fd5c5",
+          "#a4f2e4"
+        ]
+      },
+      "toast-surface": {
+        "role": "neutral-inverse",
+        "displayName": "Toast Surface",
+        "canonical": "#2d3738",
+        "tonalRamp": [
+          "#0d1415",
+          "#171d1e",
+          "#2d3738",
+          "#434849",
+          "#5b6061",
+          "#74797a",
+          "#a0a5a6",
+          "#d3d8d9"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "brand": {
+        "displayName": "Brand",
+        "purpose": "Edge Gauge wordmark in the sticky header (1.05rem compact override of the 1.375rem base)."
+      },
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "The Gauge Reader heading above the workspace."
+      },
+      "card-title": {
+        "displayName": "Card Title",
+        "purpose": "Uppercase primary-colored static card headings."
+      },
+      "section-title": {
+        "displayName": "Section Title",
+        "purpose": "Uppercase compact accordion summary labels in Advanced settings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Base 14px text at a compact 1.35 line height."
+      },
+      "body-compact": {
+        "displayName": "Compact Body",
+        "purpose": "Inputs, selects, slider values and placeholder subtitles (0.8125rem)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels and HUD labels (0.75rem, 500)."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Pill button labels (0.875rem, 500)."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Raw detection result JSON in Roboto Mono."
+      }
+    },
+    "shadows": [
+      {
+        "name": "elev-1",
+        "value": "0 1px 2px rgba(0,0,0,.12), 0 1px 3px 1px rgba(0,0,0,.08)",
+        "purpose": "App header, primary buttons, feed card and base cards (--elev-1)."
+      },
+      {
+        "name": "elev-2",
+        "value": "0 1px 2px rgba(0,0,0,.12), 0 2px 6px 2px rgba(0,0,0,.08)",
+        "purpose": "Primary button hover, HUD overlay and calibration instruction pill (--elev-2)."
+      },
+      {
+        "name": "elev-3",
+        "value": "0 4px 8px 3px rgba(0,0,0,.10), 0 1px 3px rgba(0,0,0,.12)",
+        "purpose": "Toast snackbar (--elev-3)."
+      },
+      {
+        "name": "compact-card",
+        "value": "0 1px 2px rgba(0,0,0,.1)",
+        "purpose": "Compact block override for .card elevation (index.html:886)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "button-transition",
+        "value": "box-shadow .2s, background .15s",
+        "purpose": ".btn elevation and background transition (index.html:176)."
+      },
+      {
+        "name": "button-overlay",
+        "value": "opacity .15s",
+        "purpose": ".btn::after hover/active state overlay (index.html:187)."
+      },
+      {
+        "name": "input-transition",
+        "value": "border-color .15s, box-shadow .15s",
+        "purpose": "input and select border/box-shadow transition (index.html:368)."
+      },
+      {
+        "name": "tab-transition",
+        "value": "background .15s, color .15s",
+        "purpose": ".feed-tab hover/active transition (index.html:450)."
+      },
+      {
+        "name": "toast-transition",
+        "value": "transform .25s cubic-bezier(.2,0,0,1), opacity .25s",
+        "purpose": ".toast slide/fade transition (index.html:699)."
+      },
+      {
+        "name": "range-transition",
+        "value": "background .15s",
+        "purpose": "Range track background transition (index.html:745)."
+      },
+      {
+        "name": "thumb-transition",
+        "value": "transform .15s, box-shadow .15s",
+        "purpose": "Range thumb scale and focus halo transition (index.html:756)."
+      },
+      {
+        "name": "advanced-summary-chevron",
+        "value": "transform .15s",
+        "purpose": ".advanced-settings > summary::before chevron rotation (index.html:840)."
+      },
+      {
+        "name": "compact-summary-chevron",
+        "value": "transform .12s",
+        "purpose": ".compact-section > summary::before chevron rotation (index.html:906)."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition: none !important; animation: none !important;",
+        "purpose": "@media (prefers-reduced-motion: reduce) disables all transitions and animations (index.html:939)."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "legacy-grid-fold",
+        "value": "1200px"
+      },
+      {
+        "name": "desktop-min",
+        "value": "961px"
+      },
+      {
+        "name": "mobile-max",
+        "value": "960px"
+      },
+      {
+        "name": "advanced-collapse",
+        "value": "760px"
+      },
+      {
+        "name": "result-collapse",
+        "value": "700px"
+      },
+      {
+        "name": "compact",
+        "value": "640px"
+      },
+      {
+        "name": "field-collapse",
+        "value": "500px"
+      },
+      {
+        "name": "narrow",
+        "value": "380px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Pill Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Filled teal MD3 pill for the main action (Start, Save, Apply).",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Start</button>",
+      "css": ".ds-btn-primary { font-family: 'Roboto', system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; letter-spacing: 0.00625em; height: 34px; padding: 0 14px; border: 1px solid transparent; border-radius: 20px; background: var(--md-primary, #006874); color: var(--md-on-primary, #ffffff); box-shadow: var(--elev-1, 0 1px 2px rgba(0,0,0,.12), 0 1px 3px 1px rgba(0,0,0,.08)); cursor: pointer; transition: box-shadow .2s, background .15s; } .ds-btn-primary:hover { box-shadow: var(--elev-2, 0 1px 2px rgba(0,0,0,.12), 0 2px 6px 2px rgba(0,0,0,.08)); } .ds-btn-primary:focus-visible { outline: 2px solid var(--md-primary, #006874); outline-offset: 2px; } .ds-btn-primary:active { box-shadow: none; } .ds-btn-primary:disabled { opacity: .38; cursor: not-allowed; box-shadow: none; }"
+    },
+    {
+      "name": "Tonal Pill Button",
+      "kind": "button",
+      "refersTo": "button-tonal",
+      "description": "Secondary-container pill for secondary actions (Load, One-shot, Save Current).",
+      "html": "<button class=\"ds-btn-tonal\" type=\"button\">One-shot</button>",
+      "css": ".ds-btn-tonal { font-family: 'Roboto', system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; letter-spacing: 0.00625em; height: 34px; padding: 0 14px; border: 1px solid transparent; border-radius: 20px; background: var(--md-secondary-container, #cde7ec); color: var(--md-on-secondary-container, #051f23); cursor: pointer; transition: box-shadow .2s, background .15s; } .ds-btn-tonal:hover { background: var(--md-secondary-container, #cde7ec); box-shadow: var(--elev-1, 0 1px 2px rgba(0,0,0,.12), 0 1px 3px 1px rgba(0,0,0,.08)); } .ds-btn-tonal:focus-visible { outline: 2px solid var(--md-primary, #006874); outline-offset: 2px; } .ds-btn-tonal:active { box-shadow: none; }"
+    },
+    {
+      "name": "Outlined Pill Button",
+      "kind": "button",
+      "refersTo": "button-outlined",
+      "description": "Transparent primary-bordered pill (Refresh, Import, camera Refresh).",
+      "html": "<button class=\"ds-btn-outlined\" type=\"button\">Refresh</button>",
+      "css": ".ds-btn-outlined { font-family: 'Roboto', system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; letter-spacing: 0.00625em; height: 34px; padding: 0 14px; border: 1px solid var(--md-primary, #006874); border-radius: 20px; background: transparent; color: var(--md-primary, #006874); cursor: pointer; transition: box-shadow .2s, background .15s; } .ds-btn-outlined:hover { background: rgba(0,104,116,.08); } .ds-btn-outlined:focus-visible { outline: 2px solid var(--md-primary, #006874); outline-offset: 2px; } .ds-btn-outlined:active { background: rgba(0,104,116,.08); }"
+    },
+    {
+      "name": "Small Pill Button",
+      "kind": "button",
+      "refersTo": "button-small",
+      "description": "Compact 29px pill used in feed controls and form rows; 26px extra-small for card-title Reset actions.",
+      "html": "<button class=\"ds-btn-sm\" type=\"button\">Detect</button>",
+      "css": ".ds-btn-sm { font-family: 'Roboto', system-ui, sans-serif; font-size: 0.8125rem; font-weight: 500; height: 29px; padding: 0 11px; border: 1px solid var(--md-outline, #6f797a); border-radius: 16px; background: transparent; color: var(--md-primary, #006874); cursor: pointer; transition: box-shadow .2s, background .15s; } .ds-btn-sm:hover { background: rgba(0,104,116,.08); } .ds-btn-sm:focus-visible { outline: 2px solid var(--md-primary, #006874); outline-offset: 2px; } .ds-btn-sm:active { background: rgba(0,104,116,.08); }"
+    },
+    {
+      "name": "Filled Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Tonal filled surface card with an uppercase primary title, used for every settings and result panel.",
+      "html": "<section class=\"ds-card\" tabindex=\"0\"><h2 class=\"ds-card-title\">Camera</h2><p>Device, resolution and image controls.</p></section>",
+      "css": ".ds-card { background: var(--md-surface-1, #edf6f8); color: var(--md-on-surface, #171d1e); border-radius: 8px; padding: 10px; box-shadow: 0 1px 2px rgba(0,0,0,.1); font-family: 'Roboto', system-ui, sans-serif; font-size: 14px; line-height: 1.35; } .ds-card:hover { box-shadow: var(--elev-2, 0 1px 2px rgba(0,0,0,.12), 0 2px 6px 2px rgba(0,0,0,.08)); } .ds-card:focus-visible { outline: 2px solid var(--md-primary, #006874); outline-offset: 2px; } .ds-card:active { box-shadow: var(--elev-1, 0 1px 2px rgba(0,0,0,.12), 0 1px 3px 1px rgba(0,0,0,.08)); } .ds-card-title { font-size: 0.75rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--md-primary, #006874); margin: 0 0 8px; }"
+    },
+    {
+      "name": "Outlined Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "MD3 outlined text field and select used for point, server URL, API key, unit and parameter fields.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-label\">Unit</span><input class=\"ds-input\" type=\"text\" value=\"psi\"></label>",
+      "css": ".ds-field { display: block; font-family: 'Roboto', system-ui, sans-serif; } .ds-label { display: block; font-size: 0.75rem; font-weight: 500; color: var(--md-on-surface-variant, #3f4849); margin-bottom: 2px; } .ds-input { width: 100%; box-sizing: border-box; padding: 6px 8px; font-family: inherit; font-size: 0.8125rem; background: var(--md-surface, #f5fafb); border: 1px solid var(--md-outline, #6f797a); border-radius: 4px; color: var(--md-on-surface, #171d1e); outline: none; transition: border-color .15s, box-shadow .15s; } .ds-input:hover { border-color: var(--md-on-surface, #171d1e); } .ds-input:focus-visible { border-color: var(--md-primary, #006874); border-width: 2px; padding: 5px 7px; outline: 2px solid var(--md-primary, #006874); outline-offset: 2px; } .ds-input:active { border-color: var(--md-primary, #006874); }"
+    },
+    {
+      "name": "Feed Tabs",
+      "kind": "nav",
+      "refersTo": "feed-tab-active",
+      "description": "Segmented pill switch between Edge Cam and Client Cam; the active tab uses the secondary container.",
+      "html": "<div class=\"ds-feed-tabs\" role=\"tablist\"><button class=\"ds-feed-tab ds-feed-tab-active\" type=\"button\" role=\"tab\" aria-selected=\"true\">Edge Cam</button><button class=\"ds-feed-tab\" type=\"button\" role=\"tab\" aria-selected=\"false\">Client Cam</button></div>",
+      "css": ".ds-feed-tabs { display: inline-flex; border: 1px solid var(--md-outline, #6f797a); border-radius: 20px; overflow: hidden; font-family: 'Roboto', system-ui, sans-serif; } .ds-feed-tab { font-family: inherit; font-size: 0.8125rem; font-weight: 500; padding: 6px 16px; border: none; background: transparent; color: var(--md-on-surface-variant, #3f4849); cursor: pointer; transition: background .15s, color .15s; } .ds-feed-tab:not(:last-child) { border-right: 1px solid var(--md-outline, #6f797a); } .ds-feed-tab:hover { background: rgba(0,104,116,.08); } .ds-feed-tab:focus-visible { outline: 2px solid var(--md-primary, #006874); outline-offset: 2px; } .ds-feed-tab:active { background: rgba(0,104,116,.08); } .ds-feed-tab-active { background: var(--md-secondary-container, #cde7ec); color: var(--md-on-secondary-container, #051f23); } .ds-feed-tab-active:hover { background: var(--md-secondary-container, #cde7ec); }"
+    },
+    {
+      "name": "HUD Overlay",
+      "kind": "custom",
+      "refersTo": "feed-hud",
+      "description": "Frosted instrument readout pinned to the top-left of the live feed: Value, Angle, Center, Confidence and Status.",
+      "html": "<div class=\"ds-hud\"><div class=\"ds-hud-row\"><span class=\"ds-hud-label\">Value</span><span class=\"ds-hud-value ds-hud-accent\">12.4</span></div><div class=\"ds-hud-row\"><span class=\"ds-hud-label\">Angle</span><span class=\"ds-hud-value\">132°</span></div><div class=\"ds-hud-row\"><span class=\"ds-hud-label\">Status</span><span class=\"ds-hud-value\">Idle</span></div></div>",
+      "css": ".ds-hud { position: absolute; top: 7px; left: 7px; min-width: 148px; padding: 6px 9px; border-radius: 8px; background: rgba(245,250,251,.92); backdrop-filter: blur(8px); color: var(--md-on-surface-variant, #3f4849); font-family: 'Roboto', system-ui, sans-serif; pointer-events: none; box-shadow: var(--elev-2, 0 1px 2px rgba(0,0,0,.12), 0 2px 6px 2px rgba(0,0,0,.08)); } .ds-hud:hover { box-shadow: var(--elev-3, 0 4px 8px 3px rgba(0,0,0,.10), 0 1px 3px rgba(0,0,0,.12)); } .ds-hud:focus-visible { outline: 2px solid var(--md-primary, #006874); outline-offset: 2px; } .ds-hud:active { box-shadow: var(--elev-1, 0 1px 2px rgba(0,0,0,.12), 0 1px 3px 1px rgba(0,0,0,.08)); } .ds-hud-row { display: flex; justify-content: space-between; gap: 9px; font-size: 0.75rem; line-height: 1.5; } .ds-hud-label { font-size: 0.6875rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; } .ds-hud-value { font-size: 0.8125rem; text-align: right; } .ds-hud-accent { color: var(--md-primary, #006874); font-weight: 700; font-size: 0.9375rem; }"
+    },
+    {
+      "name": "Stream Placeholder",
+      "kind": "custom",
+      "refersTo": "feed-placeholder",
+      "description": "Explicit stream state panel with data-state idle/loading/error and the exact operator copy; hidden when live.",
+      "html": "<div class=\"ds-placeholder\" data-state=\"error\"><div class=\"ds-placeholder-icon\">G</div><div class=\"ds-placeholder-title\">Edge camera unavailable</div><div class=\"ds-placeholder-sub\">Check the camera and press Start to retry</div></div>",
+      "css": ".ds-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 320px; padding: 16px; background: var(--md-feed-surface, #e8f4f6); color: var(--md-on-surface-variant, #3f4849); font-family: 'Roboto', system-ui, sans-serif; } .ds-placeholder:hover { background: #e8f4f6; } .ds-placeholder:focus-visible { outline: 2px solid var(--md-primary, #006874); outline-offset: 2px; } .ds-placeholder:active { background: #e8f4f6; } .ds-placeholder-icon { width: 64px; height: 64px; border-radius: 50%; background: var(--md-surface-variant, #dbe4e6); display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 700; opacity: .5; } .ds-placeholder-title { font-size: 14px; font-weight: 500; } .ds-placeholder-sub { font-size: 0.8125rem; color: var(--md-on-surface-variant, #3f4849); } .ds-placeholder[data-state=\"error\"] .ds-placeholder-title { color: var(--md-error, #ba1a1a); }"
+    },
+    {
+      "name": "Compact Accordion",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Dense details/summary accordion row used for every Advanced settings card, with a rotating chevron and right-aligned category label.",
+      "html": "<details class=\"ds-compact-section\" open><summary class=\"ds-compact-summary\"><span>Detection</span><span class=\"ds-section-category\">Needle detection</span></summary><div class=\"ds-section-body\">Detection parameters live here.</div></details>",
+      "css": ".ds-compact-section { background: var(--md-surface-1, #edf6f8); color: var(--md-on-surface, #171d1e); border-radius: 8px; overflow: clip; font-family: 'Roboto', system-ui, sans-serif; } .ds-compact-summary { list-style: none; cursor: pointer; min-height: 36px; padding: 5px 10px; padding-right: 62px; display: flex; align-items: center; gap: 7px; color: var(--md-primary, #006874); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; } .ds-compact-summary:hover { background: rgba(0,104,116,.08); } .ds-compact-summary:focus-visible { outline: 2px solid var(--md-primary, #006874); outline-offset: 2px; } .ds-compact-summary:active { background: rgba(0,104,116,.08); } .ds-compact-summary::before { content: '›'; font-size: 1.15rem; line-height: 1; transform: rotate(0deg); transition: transform .12s; } .ds-compact-section[open] > .ds-compact-summary::before { transform: rotate(90deg); } .ds-section-category { margin-left: auto; color: var(--md-on-surface-variant, #3f4849); font-size: 0.65rem; font-weight: 400; text-transform: none; letter-spacing: 0; } .ds-section-body { padding: 0 10px 9px; font-size: 14px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Instrument Panel",
+    "overview": "The edge web page is the control panel of an on-device computer-vision gauge reader. A maintainer opens it to see the gauge and tune the device in the same glance: the live camera sits on the left, the settings sit beside it, and the state of the stream is always legible. The visual language is Material Design 3, taken literally: tonal teal and cyan surfaces, pill buttons, filled cards, outlined fields, and compact accordions. Nothing is decorative; every color and elevation step means something about the state of the edge device.\n\nThe primary audience is the edge administrator on a desktop browser, so the desktop composition gets the sticky camera pane and automatic Edge Cam start, while phones and tablets get a calm single-column fallback with no unsolicited camera bandwidth. The palette stays light and low-chroma so the live annotated image, the red error state, and the green success state all read against it. The page is one HTML file (`edge/app/static/index.html`), so every rule here describes inline CSS with Material Design 3 custom properties.",
+    "keyCharacteristics": [
+      "Material Design 3 light scheme with a teal/cyan primary palette (`--md-primary: #006874`, `--md-primary-container: #97f0ff`) and `--md-surface: #f5fafb`.",
+      "Roboto for everything and Roboto Mono for machine output; 14px base body with a compact 1.35 line height.",
+      "Desktop two-pane workspace at `>= 961px` (camera left 3/5, settings right 2/5, sticky camera pane); single column below `961px` with settings first.",
+      "Tonal elevation: filled surface cards, a frosted HUD, and three shadows (`--elev-1` through `--elev-3`).",
+      "Pill buttons, 4px outlined inputs, 36px compact accordion rows, segmented feed tabs, and explicit stream placeholder states.",
+      "Accessibility is part of the surface: a permanent `.sr-only` live region (`#feed-live-status`), a 2px teal focus-visible ring, WCAG AA placeholder text, and `prefers-reduced-motion` support."
+    ],
+    "rules": [
+      {
+        "name": "The Teal Means Action Rule",
+        "body": "Primary teal (`#006874`) marks primary actions, active section titles, advanced summary text, and the 2px focus ring. Cyan (`#97f0ff`) is a container highlight, never a large page background.",
+        "section": "colors"
+      },
+      {
+        "name": "The Full-Opacity Feed Text Rule",
+        "body": "The stream placeholder subtitle uses full `var(--md-on-surface-variant)` (`#3f4849`) on `#e8f4f6` (about 8.1:1, WCAG AA). Never reduce its opacity; the old `opacity: .6` failed at 3.0:1.",
+        "section": "colors"
+      },
+      {
+        "name": "The 961 Breakpoint Rule",
+        "body": "Desktop composition and automatic Edge Cam start begin at exactly `961px`: camera left `minmax(0, 3fr)`, settings right `minmax(360px, 2fr)`. Below `961px` the page is one column, settings first, and the camera never auto-starts.",
+        "section": "layout"
+      },
+      {
+        "name": "The Sticky Gauge Rule",
+        "body": "On desktop the camera pane is sticky (`top: 104px`) and the settings pane scrolls, because monitoring and tuning are one loop.",
+        "section": "layout"
+      },
+      {
+        "name": "The Tonal Surface Rule",
+        "body": "Depth comes from MD3 tonal surfaces plus the three `--elev-*` shadows. Do not invent new shadow tiers or a dark theme; extend the surface scale instead.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Single Live Region Rule",
+        "body": "Stream state changes are announced only through the permanent `.sr-only` `#feed-live-status` (`role=\"status\" aria-live=\"polite\"`). `#feed-placeholder` never carries `aria-live` or `role`.",
+        "section": "components"
+      },
+      {
+        "name": "The Instrument Focus Rule",
+        "body": "Every interactive control shows `outline: 2px solid var(--md-primary); outline-offset: 2px` on `:focus-visible` (`index.html:937`); never remove it without a replacement.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do use `var(--md-primary)` (`#006874`) for primary actions, active titles, advanced summaries, and focus rings.",
+      "Do keep the `961px` breakpoint for both the two-pane layout (`minmax(0, 3fr) minmax(360px, 2fr)`) and the desktop-only Edge Cam auto-start.",
+      "Do keep the camera pane sticky on desktop (`top: 104px`, `max-height: calc(100vh - 116px)`) and keep the camera controls inside Basic Settings in the order Camera, Camera Controls (V4L2), Monitoring point, Gauge range, Automatic readings.",
+      "Do use the exact placeholder copy from `setFeedPlaceholder()` and announce state changes through the permanent `#feed-live-status` live region.",
+      "Do scope error styling to `.feed-placeholder[data-state=\"error\"] #feed-placeholder-title` and use `var(--md-error)`.",
+      "Do keep the 2px `var(--md-primary)` focus-visible ring, the AA placeholder contrast (full `var(--md-on-surface-variant)` on `#e8f4f6`), and the `prefers-reduced-motion` rule.",
+      "Do keep `SLIDER_RANGES` in sync with `getFormValues()` and `refreshSliders()`, and keep `edge/tests/test_edge_ui_layout.py` green."
+    ],
+    "donts": [
+      "Don't introduce a framework, bundler, build step, or new CDN dependency; the edge UI stays one HTML file with Material Design 3 tokens and Roboto.",
+      "Don't use a bare `[data-state=\"error\"]` selector; it also matches `.overview-value`.",
+      "Don't reduce `.feed-placeholder .sub` opacity or drop placeholder text below 4.5:1 contrast.",
+      "Don't auto-start Edge Cam below `961px`, prompt for Client Cam permission on page load, or retry automatically after a request error or a manual Stop.",
+      "Don't move Camera Controls into Advanced settings or remove the sticky camera pane on desktop.",
+      "Don't add `aria-live` or `role` to `#feed-placeholder`; `#feed-live-status` is the single live region.",
+      "Don't commit `runtime/config.json`, `.env`, or any generated secret."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "1f3f98e09dbbdd6c3b1ef0d4927a544e010fcdedbf93704eb3181770f526595c"
+  }
+}

@@ -43,14 +43,14 @@ The current prototype uses these runtime settings on the Orange Pi:
 |---------|-------|
 | Server receive endpoint | `http://192.168.127.143:8082/api/receive_reading.php` |
 | Test point | `PG-FLOWGUARD-TEST` |
-| Test range / unit | `0–60 psi` |
+| Test range / unit | `0–35 psi` |
 | Shipped example/live interval | `300` seconds (5 minutes) |
 | Interval slider range | `30`–`86400` seconds, step `30` |
 | Minimum interval enforced by the pusher | `30` seconds |
 | Code fallback interval | `3600` seconds (when missing or invalid) |
 | Container restart policy | `unless-stopped` |
 
-The `0–60 psi` mapping is a prototype estimate, **not a calibrated
+The `0–35 psi` mapping is a prototype estimate, **not a calibrated
 instrument measurement**. Keep the readings on `PG-FLOWGUARD-TEST`; do not
 substitute an operating point such as `LT-1101` until the gauge is calibrated
 and the point mapping is explicitly approved. The live calibration and point
@@ -153,14 +153,56 @@ Config keys: `filter_alpha` (EMA rate, default 0.15), `filter_max_jump` (spike t
 
 ## Web UI
 
-Light gallery theme with neon pink (#e11d48) accents. Instrument Serif + Sora fonts. Features:
-- Live MJPEG feed with detection HUD overlay (value, angle, center, status)
+Material Design 3 theme with a teal/cyan palette (`--md-primary: #006874`, `--md-primary-container: #97f0ff`, `--md-surface: #f5fafb`) and Roboto / Roboto Mono typography. The page is one HTML file (`app/static/index.html`) built from pill buttons, filled cards, outlined fields, compact accordions, feed tabs and a HUD overlay. Features:
+- Live MJPEG feed with detection HUD overlay (value, angle, center, confidence, status)
 - **Debug stream modes:** Annotated, Raw, Preprocessed (grayscale), Preprocessed + Ann, Binary (BW), Binary + Ann
 - Edge Cam (device stream) and Client Cam (getUserMedia) modes
 - Auto-calibrate (variance gap detection) and Manual Cal (tap-to-mark on annotated frame)
 - One-shot capture, continuous detect mode
 - Config save/load, camera enumeration, points list from server
 - Version display; deploy updates from the host with Docker Compose
+
+### Layout
+
+- **Desktop (>= 961px):** two panes. The camera sits on the left (3/5 of the width, `minmax(0, 3fr)`) and the settings on the right (2/5, `minmax(360px, 2fr)`). The camera pane is sticky (`top: 104px`, `max-height: calc(100vh - 116px)`) so the gauge stays visible while the settings pane scrolls. The workspace is capped at `1920px` and centered.
+- **Mobile and tablet (< 961px):** single column. Settings come first, then the feed. No desktop auto-start; the operator presses Start.
+
+Basic Settings contains, in this order: Camera, Camera Controls (V4L2), Monitoring point, Gauge range, Automatic readings.
+
+- **Camera:** device select, Scan, resolution, native-resolution label.
+- **Camera Controls (V4L2):** brightness, contrast, gain, requested auto exposure, exposure absolute (label `Exposure (100 µs)`), a Leave unchanged button per control, actual driver readbacks, Refresh, Apply and Reset. Leave unchanged (`-1`) skips writing that control; it does not restore the driver default.
+- **Monitoring point, Gauge range, Automatic readings:** point select, min/max value, unit, Guided calibration, enable scheduled uploads, interval presets (1 min, 5 min, 10 min, 30 min, Custom) and Save & Start.
+- **Advanced settings** (closed by default): Connection, Calibration, Circle Tuning, Detection, Presets, Smoothing v2, Smoothing, Detection Pipeline, Tuning Guide. Camera Controls is not in Advanced settings.
+
+### Edge Cam auto-start
+
+- On desktop (`min-width: 961px`) only, after config load and camera enumeration finish, the Edge Cam stream starts automatically when the Edge Cam tab is active and no stream is running.
+- Resizing into the desktop breakpoint (`matchMedia('(min-width: 961px)')` change listener) also triggers auto-start when allowed. Leaving desktop does not stop an active stream.
+- Manual Stop suppresses auto-start for the rest of the page session. Manual Start clears the suppression and is the retry path after an error.
+- A failed start (request error, or no first frame within 12 seconds, `STREAM_START_TIMEOUT_MS = 12000`) is never retried automatically. Press Start to retry.
+- Auto-start never runs below 961px. Client Cam never prompts for camera permission on page load.
+
+### Stream placeholder and error states
+
+`#feed-placeholder` carries `data-state` (`idle`, `loading`, `error`; hidden when `live`) and shows:
+
+| State | Title | Subtitle |
+|-------|-------|----------|
+| Idle (Edge Cam) | `No Camera Feed` | `Select source and press Start` |
+| Loading | `Connecting to Edge camera…` | `Waiting for the first frame` |
+| Error (request failed) | `Edge camera unavailable` | `Check the camera and press Start to retry` |
+| Error (12 s timeout) | `Edge camera unavailable` | `No frame received - press Start to retry` |
+| Idle (Client Cam) | `Client Camera` | `Press Start to allow camera access` |
+
+When the first frame arrives the placeholder is hidden and the title `Edge camera live` is announced.
+
+### Accessibility
+
+- A permanent, visually hidden live region (`#feed-live-status`, `role="status"`, `aria-live="polite"`, class `.sr-only`) announces stream state changes: `No Camera Feed`, `Connecting to Edge camera…`, `Edge camera live`, `Edge camera unavailable`. `#feed-placeholder` itself has no `role` or `aria-live`.
+- Visible keyboard focus: `outline: 2px solid var(--md-primary); outline-offset: 2px` on buttons, `.btn`, `.feed-tab`, `input`, `input[type="range"]`, `select`, and `summary`.
+- Contrast: placeholder text uses full `var(--md-on-surface-variant)` (#3f4849) on `#e8f4f6` (about 8.1:1, WCAG AA). The error title uses `var(--md-error)` through the scoped selector `.feed-placeholder[data-state="error"] #feed-placeholder-title`.
+- Reduced motion: `@media (prefers-reduced-motion: reduce)` disables transitions and animations.
+- Static contract tests: `edge/tests/test_edge_ui_layout.py` pins the desktop two-pane grid, mobile fallback, Basic camera controls placement, focus-visible styles, placeholder contrast, reduced motion, auto-start sequencing, manual-stop suppression, placeholder copy/ids, live region, failed-start flag, and the breakpoint listener.
 
 ## Detection Fine-Tuning Guide
 

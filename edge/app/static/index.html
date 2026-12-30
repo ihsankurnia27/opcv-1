@@ -540,6 +540,10 @@ input[type="password"] { letter-spacing: .2em; }
 }
 
 /* PLACEHOLDER */
+.feed-placeholder[data-state="error"] #feed-placeholder-title {
+  color: var(--md-error);
+}
+
 .feed-placeholder {
   position: absolute;
   top: 0; left: 0; width: 100%; height: 100%;
@@ -566,7 +570,6 @@ input[type="password"] { letter-spacing: .2em; }
 .feed-placeholder .sub {
   font-size: .8125rem;
   color: var(--md-on-surface-variant);
-  opacity: .6;
 }
 
 /* CALIBRATION OVERLAY */
@@ -809,14 +812,10 @@ input[type="range"]:focus::-moz-range-thumb {
 /* Compact, information-dense responsive layout */
 body { line-height: 1.35; }
 .page-heading { padding: 16px 16px 0; }
-.basic-workflow { display: grid; grid-template-columns: minmax(260px, .9fr) minmax(320px, 1.1fr); gap: 8px; }
+.basic-workflow { display: flex; flex-direction: column; gap: 8px; }
 .basic-workflow .card { margin: 0; }
 .basic-workflow .card-title { display: flex; align-items: center; justify-content: space-between; }
 .basic-workflow .setup-card { min-width: 0; }
-.basic-workflow .setup-point { grid-column: 1; }
-.basic-workflow .setup-camera { grid-column: 1; }
-.basic-workflow .setup-calibration { grid-column: 2; grid-row: 1 / span 2; }
-.basic-workflow .setup-schedule { grid-column: 1 / -1; }
 .basic-help { margin: -2px 0 10px; color: var(--md-on-surface-variant); font-size: .78rem; }
 .basic-workflow .range-input { min-width: 0; }
 .basic-workflow .range-input .slider-container { display: none; }
@@ -841,16 +840,14 @@ body { line-height: 1.35; }
 .advanced-settings > summary::before { content: '›'; font-size: 1.2rem; transition: transform .15s; }
 .advanced-settings[open] > summary::before { transform: rotate(90deg); }
 .advanced-settings > summary span { color: var(--md-on-surface-variant); font-size: .78rem; font-weight: 400; }
-.advanced-content { padding: 0 10px 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px; }
-.advanced-content .config-col, .advanced-content .workflow-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px; }
+.advanced-content { padding: 0 10px 10px; display: grid; grid-template-columns: 1fr; align-items: start; gap: 8px; }
+.advanced-content .config-col, .advanced-content .workflow-col { display: grid; grid-template-columns: 1fr; align-items: start; gap: 8px; }
 .advanced-content .compact-section { margin: 0; min-width: 0; }
 .advanced-content .config-col, .advanced-content .workflow-col { position: static; height: auto; overflow: visible; padding: 0; }
 .advanced-content .config-col { grid-column: auto; }
 .advanced-content #connection-card { grid-column: 1 / -1; }
 @media (max-width: 760px) {
   .overview-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .basic-workflow { grid-template-columns: minmax(0, 1fr); }
-  .basic-workflow .setup-point, .basic-workflow .setup-camera, .basic-workflow .setup-calibration, .basic-workflow .setup-schedule { grid-column: auto; grid-row: auto; }
   .advanced-content, .advanced-content .config-col, .advanced-content .workflow-col { grid-template-columns: minmax(0, 1fr); }
   .page-heading { padding: 12px 10px 0; }
 }
@@ -866,18 +863,26 @@ body { line-height: 1.35; }
 .btn-sm { height: 29px; padding: 0 11px; }
 .btn-xs { height: 26px; padding: 0 9px; }
 .main-grid {
-  padding: 12px 16px 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(360px, 2fr);
   gap: 12px;
-  display: flex;
-  flex-direction: column;
+  align-items: start;
+  padding: 12px 16px 20px;
   max-width: 1920px;
+  margin: 0 auto;
 }
-.config-col { min-width: 0; width: 100%; order: 1; }
-.feed-col { min-width: 0; width: 100%; order: 2; }
-.workflow-col { display: none; }
+.feed-col { min-width: 0; grid-column: 1; order: 1; }
+.config-col { min-width: 0; grid-column: 2; order: 2; }
 @media (min-width: 961px) {
+  .feed-col { position: sticky; top: 104px; align-self: start; max-height: calc(100vh - 116px); overflow-y: auto; padding-right: 2px; scrollbar-width: thin; }
   .config-col { position: static; height: auto; overflow: visible; padding: 0; }
 }
+@media (max-width: 960px) {
+  .main-grid { display: flex; flex-direction: column; align-items: stretch; }
+  .config-col { grid-column: auto; order: 1; }
+  .feed-col { grid-column: auto; order: 2; position: static; max-height: none; overflow: visible; padding-right: 0; }
+}
+.workflow-col { display: none; }
 .card { border-radius: 8px; padding: 10px; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
 .card + .card { margin-top: 6px; }
 .card-title { margin-bottom: 8px; }
@@ -888,7 +893,6 @@ input:focus, select:focus { padding: 5px 7px; }
 .feed-card { border-radius: 8px; }
 .feed-header { gap: 5px; padding: 5px 7px; flex-wrap: wrap; }
 .feed-ctrl { gap: 4px; }
-.feed-body { min-height: 260px; max-height: calc(100vh - 150px); }
 .feed-hud { top: 7px; left: 7px; padding: 6px 9px; border-radius: 8px; }
 .hud-row { gap: 9px; line-height: 1.5; }
 .result-card { margin-top: 6px; }
@@ -910,7 +914,6 @@ input:focus, select:focus { padding: 5px 7px; }
   .toolbar { padding: 4px 7px; }
   .main-grid { padding: 6px; gap: 6px; }
   .workflow-col { grid-template-columns: 1fr; }
-  .feed-body { min-height: 210px; max-height: 58vh; }
   .feed-header { align-items: center; }
   .feed-ctrl { margin-left: auto; }
   .feed-ctrl .btn { padding: 0 8px; }
@@ -928,6 +931,12 @@ input:focus, select:focus { padding: 5px 7px; }
   .header-right .version-tag { display: none; }
   .feed-ctrl select:nth-of-type(n+2) { display: none; }
 }
+.feed-body { min-height: 260px; max-height: calc(100vh - 150px); }
+@media (max-width: 640px) { .feed-body { min-height: 210px; max-height: 58vh; } }
+@media (min-width: 961px) { .feed-body { min-height: 320px; max-height: calc(100vh - 270px); } }
+button:focus-visible, .btn:focus-visible, .feed-tab:focus-visible, input:focus-visible, input[type="range"]:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
@@ -1563,11 +1572,12 @@ input:focus, select:focus { padding: 5px 7px; }
           <hr class="hud-divider">
           <div class="hud-row"><span class="hud-label">Status</span><span class="hud-value" id="hud-status" style="color:#16a34a">Idle</span></div>
         </div>
-        <div class="feed-placeholder" id="feed-placeholder">
+        <div class="feed-placeholder" id="feed-placeholder" data-state="idle">
           <div class="icon">G</div>
-          <div>No Camera Feed</div>
-          <div class="sub">Select source and press Start</div>
+          <div id="feed-placeholder-title">No Camera Feed</div>
+          <div class="sub" id="feed-placeholder-sub">Select source and press Start</div>
         </div>
+        <div id="feed-live-status" class="sr-only" role="status" aria-live="polite"></div>
       </div>
     </div>
 
@@ -1598,6 +1608,11 @@ let streamActive = false;
 let streamDetectActive = false;
 let streamDetectTimer = null;
 let clientStream = null;
+const STREAM_START_TIMEOUT_MS = 12000;
+let streamStartTimer = null;
+let streamUserStopped = false;
+let streamStartFailed = false;
+let streamRequestId = 0;
 let calState = 'idle';
 let calMinAngle = 0;
 let calMaxAngle = 0;
@@ -1612,6 +1627,27 @@ let presetsList = [];
 let lastSavedConfig = null;
 
 function q(id) { return document.getElementById(id); }
+
+function isDesktopViewport() { return window.matchMedia('(min-width: 961px)').matches; }
+
+function announceFeedState(message) { q('feed-live-status').textContent = message; }
+
+function setFeedPlaceholder(title, subtitle, state = 'idle') {
+  const placeholder = q('feed-placeholder');
+  placeholder.dataset.state = state;
+  placeholder.style.display = state === 'live' ? 'none' : 'flex';
+  q('feed-placeholder-title').textContent = title;
+  q('feed-placeholder-sub').textContent = subtitle;
+  announceFeedState(title);
+}
+
+function maybeAutoStartStream() {
+  if (!isDesktopViewport() || cameraMode !== 'edge' || streamActive || streamUserStopped || streamStartFailed) return false;
+  const camId = q('camera_id')?.value || q('camera_id')?.dataset.saved;
+  if (!camId) return false;
+  startEdgeStream();
+  return true;
+}
 
 async function api(method, path, body) {
   const opts = { method, headers: {} };
@@ -1989,19 +2025,28 @@ async function applyCameraControls() {
 
 // === Camera mode ===
 function setCameraMode(mode) {
-  if (streamActive) toggleStream();
+  if (streamActive) stopStream();
   cameraMode = mode;
   document.querySelectorAll('.feed-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
   stopOverlay();
   hideResult();
+  if (mode === 'edge') {
+    setFeedPlaceholder('No Camera Feed', 'Select source and press Start', 'idle');
+  } else {
+    setFeedPlaceholder('Client Camera', 'Press Start to allow camera access', 'idle');
+  }
+  if (mode === 'edge') maybeAutoStartStream();
 }
 
 // === Stream control ===
 async function toggleStream() {
   if (streamActive) {
+    streamUserStopped = true;
     stopStream();
     return;
   }
+  streamUserStopped = false;
+  streamStartFailed = false;
   if (cameraMode === 'edge') {
     startEdgeStream();
   } else {
@@ -2010,6 +2055,11 @@ async function toggleStream() {
 }
 
 function stopStream() {
+  if (streamStartTimer) {
+    clearTimeout(streamStartTimer);
+    streamStartTimer = null;
+  }
+  streamRequestId++;
   stopOverlay();
   if (streamDetectActive) {
     stopStreamDetection();
@@ -2020,7 +2070,6 @@ function stopStream() {
   streamActive = false;
   q('feed-stream').style.display = 'none';
   q('feed-video').style.display = 'none';
-  q('feed-placeholder').style.display = 'flex';
   q('btn-stream').textContent = 'Start';
   q('btn-stream').className = 'btn btn-sm btn-primary';
   clearCanvas();
@@ -2031,13 +2080,16 @@ function stopStream() {
   }
   if (cameraMode === 'edge') {
     q('feed-stream').src = '';
+    setFeedPlaceholder('No Camera Feed', 'Select source and press Start', 'idle');
+  } else {
+    setFeedPlaceholder('Client Camera', 'Press Start to allow camera access', 'idle');
   }
   q('feed-body').style.aspectRatio = '';
 }
 
 function startEdgeStream(reconnect = false) {
-  const camId = q('camera_id').value;
-  const res = q('cam_resolution').value.split('x').map(Number);
+  const camId = q('camera_id').value || q('camera_id').dataset.saved || '0';
+  const res = (q('cam_resolution').value || '0x0').split('x').map(Number);
   const w = res[0] || 0;
   const h = res[1] || 0;
   const mode = q('stream_mode').value;
@@ -2045,23 +2097,48 @@ function startEdgeStream(reconnect = false) {
   const qval = q('stream_quality').value;
   const url = API + '/api/stream?camera_id=' + camId + '&w=' + w + '&h=' + h + '&mode=' + mode + '&fps=' + fps + '&q=' + qval;
   const img = q('feed-stream');
-  q('feed-placeholder').style.display = 'none';
-  q('feed-video').style.display = 'none';
-  img.style.display = 'block';
-  img.src = reconnect ? url + '&t=' + Date.now() : url;
-  img.onload = () => {
-    if (img.naturalWidth && img.naturalHeight) {
-      q('feed-body').style.aspectRatio = img.naturalWidth + '/' + img.naturalHeight;
-    }
-  };
-  img.onerror = () => {
-    if (!streamActive) return;
-    stopStream();
-    toast('[FAIL] Edge camera stream unavailable', 'error');
-  };
+  const requestId = ++streamRequestId;
+  if (streamStartTimer) {
+    clearTimeout(streamStartTimer);
+    streamStartTimer = null;
+  }
   streamActive = true;
   q('btn-stream').textContent = 'Stop';
   q('btn-stream').className = 'btn btn-sm';
+  q('feed-stream').style.display = 'none';
+  q('feed-video').style.display = 'none';
+  setFeedPlaceholder('Connecting to Edge camera…', 'Waiting for the first frame', 'loading');
+  img.onload = () => {
+    if (requestId !== streamRequestId || !streamActive) return;
+    if (streamStartTimer) {
+      clearTimeout(streamStartTimer);
+      streamStartTimer = null;
+    }
+    if (img.naturalWidth && img.naturalHeight) {
+      q('feed-body').style.aspectRatio = img.naturalWidth + '/' + img.naturalHeight;
+    }
+    q('feed-stream').style.display = 'block';
+    setFeedPlaceholder('Edge camera live', '', 'live');
+  };
+  img.onerror = () => {
+    if (requestId !== streamRequestId || !streamActive) return;
+    if (streamStartTimer) {
+      clearTimeout(streamStartTimer);
+      streamStartTimer = null;
+    }
+    streamStartFailed = true;
+    stopStream();
+    setFeedPlaceholder('Edge camera unavailable', 'Check the camera and press Start to retry', 'error');
+    toast('[FAIL] Edge camera stream unavailable', 'error');
+  };
+  img.src = reconnect ? url + '&t=' + Date.now() : url;
+  streamStartTimer = setTimeout(() => {
+    if (requestId !== streamRequestId || !streamActive) return;
+    streamStartFailed = true;
+    stopStream();
+    setFeedPlaceholder('Edge camera unavailable', 'No frame received - press Start to retry', 'error');
+    toast('[FAIL] Edge camera timed out', 'error');
+  }, STREAM_START_TIMEOUT_MS);
   if (streamDetectActive) startStreamDetection();
 }
 
@@ -2838,7 +2915,11 @@ function cancelCalibration() {
   clearCanvas();
   if (!streamActive) {
     q('feed-stream').style.display = 'none';
-    q('feed-placeholder').style.display = 'flex';
+    if (cameraMode === 'edge') {
+      setFeedPlaceholder('No Camera Feed', 'Select source and press Start', 'idle');
+    } else {
+      setFeedPlaceholder('Client Camera', 'Press Start to allow camera access', 'idle');
+    }
   }
 }
 
@@ -3200,11 +3281,12 @@ function makeSetupCard(title, className) {
 
 function buildSettingsLayout() {
   const configCol = document.querySelector('.config-col');
-  const mainGrid = document.querySelector('.main-grid');
   const cards = [...configCol.querySelectorAll(':scope > .card')];
   const findCard = title => cards.find(card => card.querySelector(':scope > .card-title')?.textContent.trim().startsWith(title));
   const connection = findCard('Connection');
   const camera = findCard('Camera');
+  const cameraControls = findCard('Camera Controls (V4L2)');
+  cameraControls.classList.add('setup-card', 'setup-camera-controls');
   const schedule = findCard('Schedule');
   const pointField = q('point').closest('.field-group');
   const pointRow = pointField?.closest('.field-row');
@@ -3306,22 +3388,22 @@ function buildSettingsLayout() {
   scheduleCard.append(scheduleBody);
   schedule.remove();
 
-  basic.append(pointCard, cameraCard, rangeCard, scheduleCard);
+  basic.append(cameraCard, cameraControls, pointCard, rangeCard, scheduleCard);
   configCol.replaceChildren(basic);
 
   const advanced = document.createElement('details');
   advanced.className = 'advanced-settings';
   advanced.id = 'advanced-settings';
-  advanced.innerHTML = '<summary>Advanced settings <span>Camera controls, detection, filtering, connection, and presets</span></summary>';
+  advanced.innerHTML = '<summary>Advanced settings <span>Detection, filtering, connection, presets, and help</span></summary>';
   const advancedContent = document.createElement('div');
   advancedContent.className = 'advanced-content';
   advanced.append(advancedContent);
-  const advancedCards = cards.filter(card => card !== camera && card !== schedule);
+  const advancedCards = cards.filter(card => card !== camera && card !== schedule && card !== cameraControls);
   advancedCards.forEach(card => advancedContent.append(card));
   const workflowCol = document.querySelector('.workflow-col');
   [...workflowCol.children].forEach(card => advancedContent.append(card));
   workflowCol.remove();
-  mainGrid.append(advanced);
+  configCol.append(advanced);
 
   connection.id = 'connection-card';
   if (angleRow) angleRow.classList.add('advanced-angle-row');
@@ -3443,13 +3525,17 @@ CONFIG_INPUT_IDS.forEach(id => {
 q('presetImportInput').addEventListener('change', function(e) { importPresets(e.target.files[0]); e.target.value = ''; });
 q('feed-canvas').addEventListener('click', onCalCanvasClick);
 
+const desktopQuery = window.matchMedia('(min-width: 961px)');
+desktopQuery.addEventListener('change', event => { if (event.matches) maybeAutoStartStream(); });
+
 (async function init() {
   await checkHealth();
   await loadConfig();
   refreshSliders();
   fetchVersion();
-  setTimeout(fetchPoints, 500);
-  setTimeout(enumerateCameras, 600);
+  await enumerateCameras();
+  maybeAutoStartStream();
+  fetchPoints();
   setInterval(refreshOverview, 10000);
 })();
 </script>
