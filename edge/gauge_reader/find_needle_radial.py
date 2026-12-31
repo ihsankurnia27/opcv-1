@@ -173,22 +173,29 @@ def learn_gap_params(variance_profile, user_min_angle, user_max_angle):
     """Given a smoothed variance profile (360 values) and user-indicated min/max
     angles, compute optimal detection params for this gauge.
 
+    The dead zone between the scale ends runs clockwise from user_max_angle to
+    user_min_angle, so that is the low-variance region to measure.
+
     Returns dict with:
       variance_ratio:  gap_variance_median / overall_median  (tuned threshold)
-      min_gap_deg:     detected gap size in degrees
+      min_gap_deg:     minimum accepted gap length in degrees (80% of the gap)
     """
     user_min_angle = int(round(user_min_angle % 360))
     user_max_angle = int(round(user_max_angle % 360))
-    # Profile wrapped to [0, 360) for the gap region — find the region
-    # between user_min and user_max that has low variance
     gap_angles = []
-    i = user_min_angle
-    while i != user_max_angle:
+    i = user_max_angle
+    while i != user_min_angle:
         gap_angles.append(i)
         i = (i + 1) % 360
-    gap_median = np.median(variance_profile[gap_angles]) if gap_angles else 0
-    overall_median = np.median(variance_profile)
-    variance_ratio = max(0.05, min(0.5, gap_median / overall_median)) if overall_median > 0 else 0.1
+    if not gap_angles:
+        gap_angles = list(range(360))
+    gap_median = float(np.median(variance_profile[gap_angles]))
+    overall_median = float(np.median(variance_profile))
+    if overall_median > 0:
+        variance_ratio = max(0.05, min(0.95, gap_median / overall_median))
+    else:
+        variance_ratio = 0.1
     return {
         "variance_ratio": round(variance_ratio, 4),
+        "min_gap_deg": max(10, min(180, int(round(len(gap_angles) * 0.8)))),
     }

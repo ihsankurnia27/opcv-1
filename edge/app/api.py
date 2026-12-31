@@ -732,7 +732,7 @@ async def auto_calibrate(camera_id: int = Form(0), image: UploadFile = File(None
 
 @app.post("/api/learn-calibration")
 async def learn_calibration(
-    image: UploadFile = File(...),
+    image: UploadFile = File(None),
     center_x: float = Form(...),
     center_y: float = Form(...),
     radius: float = Form(...),
@@ -741,11 +741,16 @@ async def learn_calibration(
     point: str = Form(""),
 ):
     cfg = load_config()
-    contents = await image.read()
-    np_arr = np.frombuffer(contents, np.uint8)
-    frame = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
-    if frame is None:
-        raise HTTPException(500, "failed to decode image")
+    if image is not None:
+        contents = await image.read()
+        np_arr = np.frombuffer(contents, np.uint8)
+        frame = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
+        if frame is None:
+            raise HTTPException(500, "failed to decode image")
+    else:
+        frame = _get_frame(int(cfg.get("camera_id", 0)))
+        if frame is None:
+            raise HTTPException(500, "no camera frame available")
 
     variances, smoothed = compute_variance_profile(
         frame, int(center_x), int(center_y), int(radius),
@@ -755,7 +760,6 @@ async def learn_calibration(
         return {"error": "could not compute variance profile", "learned": False}
 
     params = learn_gap_params(smoothed, min_angle, max_angle)
-    params["min_gap_deg"] = int(abs(max_angle - min_angle) % 360)
     params["min_angle"] = float(min_angle)
     params["max_angle"] = float(max_angle)
 

@@ -157,7 +157,7 @@ Material Design 3 theme with a teal/cyan palette (`--md-primary: #006874`, `--md
 - Live MJPEG feed with detection HUD overlay (value, angle, center, confidence, status)
 - **Debug stream modes:** Annotated, Raw, Preprocessed (grayscale), Preprocessed + Ann, Binary (BW), Binary + Ann
 - Edge Cam (device stream) and Client Cam (getUserMedia) modes
-- Auto-calibrate (variance gap detection) and Manual Cal (tap-to-mark on annotated frame)
+- Auto-calibrate (variance gap detection) and Guided calibration (tap-to-mark on the one-shot frame)
 - One-shot capture, continuous detect mode
 - Config save/load, camera enumeration, points list from server
 - Version display; deploy updates from the host with Docker Compose
@@ -173,6 +173,13 @@ Basic Settings contains, in this order: Camera, Camera Controls (V4L2), Monitori
 - **Camera Controls (V4L2):** brightness, contrast, gain, requested auto exposure, exposure absolute (label `Exposure (100 µs)`), a Leave unchanged button per control, actual driver readbacks, Refresh, Apply and Reset. Leave unchanged (`-1`) skips writing that control; it does not restore the driver default.
 - **Monitoring point, Gauge range, Automatic readings:** point select, min/max value, unit, Guided calibration, enable scheduled uploads, interval presets (1 min, 5 min, 10 min, 30 min, Custom) and Save & Start.
 - **Advanced settings** (closed by default): Connection, Calibration, Circle Tuning, Detection, Presets, Smoothing v2, Smoothing, Detection Pipeline, Tuning Guide. Camera Controls is not in Advanced settings.
+
+### Guided calibration
+
+- The **Guided calibration** button sits in the Gauge range card. It pauses the live stream, takes a one-shot frame and shows it for tapping.
+- The feed scrolls into view automatically when it is not fully visible (narrow/mobile viewports place the feed below the settings), and tapping the gauge marks the MIN angle start, then the MAX angle end.
+- **Apply** writes the marked angles into the Min angle / Max angle inputs, marks the configuration as unsaved (`Unsaved changes`), and calls `POST /api/learn-calibration`. In Edge Cam mode the server learns from the raw live camera frame; in Client Cam mode the captured frame is uploaded. Press Save to persist the angles.
+- **Cancel** discards the marks. Both Apply and Cancel resume the live stream if it was running before calibration started.
 
 ### Edge Cam auto-start
 

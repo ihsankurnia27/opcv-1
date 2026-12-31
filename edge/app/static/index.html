@@ -699,6 +699,7 @@ input[type="password"] { letter-spacing: .2em; }
   transition: transform .25s cubic-bezier(.2,0,0,1), opacity .25s;
   opacity: 0;
   text-align: center;
+  pointer-events: none;
 }
 
 .toast.show {
@@ -1621,6 +1622,7 @@ let calImageW = 640;
 let calImageH = 480;
 let calSnapshotResult = null;
 let calImageBlob = null;
+let calResumeStream = false;
 let lastResult = null;
 let pointsList = [];
 let presetsList = [];
@@ -2758,10 +2760,10 @@ async function manualCalibrate() {
       }
     }
 
-    if (result.error) { toast('[FAIL] ' + result.error, 'error'); btn.disabled = false; btn.textContent = 'Manual Cal'; return; }
+    if (result.error) { toast('[FAIL] ' + result.error, 'error'); btn.disabled = false; btn.textContent = 'Guided calibration'; return; }
 
     const ctr = result.center;
-    if (!ctr || ctr.x === undefined) { toast('[FAIL] No gauge center detected', 'error'); btn.disabled = false; btn.textContent = 'Manual Cal'; return; }
+    if (!ctr || ctr.x === undefined) { toast('[FAIL] No gauge center detected', 'error'); btn.disabled = false; btn.textContent = 'Guided calibration'; return; }
 
     calCenter = ctr;
     calImageW = result.w || 640;
@@ -2769,8 +2771,13 @@ async function manualCalibrate() {
     calImageBlob = captureBlob;
     calMinAngle = null;
     calMaxAngle = null;
+    calResumeStream = streamActive;
 
-    if (streamDetectActive) stopStreamDetection();
+    if (streamDetectActive) {
+      stopStreamDetection();
+      q('btn-detect').textContent = 'Detect';
+      q('btn-detect').className = 'btn btn-sm';
+    }
     streamActive = false;
     if (cameraMode === 'client' && clientStream) {
       clientStream.getTracks().forEach(t => t.stop());
@@ -2784,6 +2791,7 @@ async function manualCalibrate() {
     q('feed-stream').src = 'data:image/jpeg;base64,' + result.annotated_image;
     q('feed-stream').style.display = 'block';
     q('feed-placeholder').style.display = 'none';
+    if (result.w && result.h) q('feed-body').style.aspectRatio = result.w + '/' + result.h;
 
     const body = q('feed-body');
     const canvas = q('feed-canvas');
@@ -2796,11 +2804,16 @@ async function manualCalibrate() {
     q('cal-instruct').style.display = 'block';
     q('cal-actions').classList.remove('show');
 
+    const rect = body.getBoundingClientRect();
+    if (rect.top < 0 || rect.bottom > window.innerHeight) {
+      body.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
     toast('[OK] Tap the gauge to mark min angle');
   } catch(e) { toast('[FAIL] ' + e.message, 'error'); }
 
   btn.disabled = false;
-  btn.textContent = 'Manual Cal';
+  btn.textContent = 'Guided calibration';
 }
 
 function onCalCanvasClick(e) {
@@ -2921,35 +2934,46 @@ function cancelCalibration() {
       setFeedPlaceholder('Client Camera', 'Press Start to allow camera access', 'idle');
     }
   }
+  const resumeStream = calResumeStream;
+  calResumeStream = false;
+  if (resumeStream) toggleStream();
 }
 
 async function applyCalibration() {
   if (calMinAngle === null || calMaxAngle === null) return;
-  q('min_angle').value = calMinAngle.toFixed(1);
-  q('max_angle').value = calMaxAngle.toFixed(1);
+  const minAngle = calMinAngle;
+  const maxAngle = calMaxAngle;
+  const center = calCenter;
+  const blob = calImageBlob;
+  q('min_angle').value = minAngle.toFixed(1);
+  q('max_angle').value = maxAngle.toFixed(1);
   refreshSliders();
-  toast('[OK] Angles set: ' + calMinAngle.toFixed(1) + ' deg / ' + calMaxAngle.toFixed(1) + ' deg');
+  markConfigDirty();
 
-  if (calImageBlob && calCenter) {
+  let learnedNote = '';
+  if (center) {
     try {
       const form = new FormData();
-      form.append('image', calImageBlob, 'frame.jpg');
-      form.append('center_x', calCenter.x);
-      form.append('center_y', calCenter.y);
-      form.append('radius', calCenter.radius || 100);
-      form.append('min_angle', calMinAngle);
-      form.append('max_angle', calMaxAngle);
+      if (cameraMode === 'client' && blob) form.append('image', blob, 'frame.jpg');
+      form.append('center_x', center.x);
+      form.append('center_y', center.y);
+      form.append('radius', center.radius || 100);
+      form.append('min_angle', minAngle);
+      form.append('max_angle', maxAngle);
       form.append('point', q('point').value);
       const r = await fetch(API + '/api/learn-calibration', { method: 'POST', body: form });
       if (!r.ok) throw new Error(await r.text());
       const result = await r.json();
       if (result.learned) {
-        toast('[OK] Learned params: ratio=' + result.params.variance_ratio);
+        learnedNote = ' Learned ratio=' + result.params.variance_ratio + '.';
       }
     } catch(e) {
-      toast('[WARN] Learning failed: ' + e.message, 'error');
+      toast('[WARN] Angles set, but learning failed: ' + e.message, 'error');
+      cancelCalibration();
+      return;
     }
   }
+  toast('[OK] Angles set: ' + minAngle.toFixed(1) + ' deg / ' + maxAngle.toFixed(1) + ' deg.' + learnedNote + ' Press Save to keep them.');
   cancelCalibration();
 }
 
